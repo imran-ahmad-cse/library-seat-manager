@@ -1,0 +1,7 @@
+<% const icons = { success: 'check-circle-fill', danger: 'x-octagon-fill', warning: 'exclamation-triangle-fill', info: 'info-circle-fill' }; %>
+<% (locals.flash || []).forEach(function (f) { %>
+  <div class="alert alert-<%= f.type %> alert-dismissible fade show shadow-sm" role="alert">
+    <i class="bi bi-<%= icons[f.type] || 'info-circle-fill' %> me-2" aria-hidden="true"></i><%= f.message %>
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+  </div>
+<% }); %>

@@ -1,0 +1,26 @@
+<%- include('../partials/header') %>
+<h1 class="h3 mb-1"><i class="bi bi-slash-circle text-danger me-2"></i>Penalties</h1>
+<p class="text-body-secondary">A no-show earns a strike. After <strong><%= S.strikes_before_ban %></strong> strikes the student cannot book for <strong><%= S.ban_days %> days</strong>.</p>
+<div class="card border-0 shadow-sm"><div class="table-responsive">
+<table class="table table-hover table-striped align-middle mb-0">
+  <thead class="table-dark"><tr><th>Student</th><th>Type</th><th>Reason</th><th>Issued</th><th>Ends</th><th class="text-end">Action</th></tr></thead>
+  <tbody>
+  <% if (!list.length) { %><tr><td colspan="6" class="text-center text-body-secondary py-5"><i class="bi bi-emoji-smile display-6 d-block mb-1"></i>No active strikes or bans.</td></tr><% } %>
+  <% list.forEach(function (p) { %>
+    <tr>
+      <td><div class="fw-semibold"><%= p.user_name %></div><div class="small text-body-secondary"><%= p.user_email %></div></td>
+      <td><%- fmt.badge(p.type) %></td>
+      <td><%= p.reason %></td>
+      <td class="text-nowrap"><%= fmt.dt(p.created_at) %></td>
+      <td class="text-nowrap"><%= p.expires_at ? fmt.dt(p.expires_at) : '-' %></td>
+      <td class="text-end">
+        <form method="post" action="/admin/penalties/<%= p.id %>/remove" data-confirm="Remove this <%= p.type %> for <%= p.user_name %>?">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <button class="btn btn-outline-danger btn-sm" type="submit"><i class="bi bi-x-circle me-1"></i>Remove</button>
+        </form>
+      </td>
+    </tr>
+  <% }); %>
+  </tbody>
+</table></div></div>
+<%- include('../partials/footer') %>

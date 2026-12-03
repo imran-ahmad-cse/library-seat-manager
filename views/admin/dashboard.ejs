@@ -1,0 +1,25 @@
+<%- include('../partials/header') %>
+<script type="application/json" id="stats-json"><%- JSON.stringify(stats).replace(/</g, '\\u003c') %></script>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0"><i class="bi bi-speedometer2 text-primary me-2"></i>Dashboard</h1>
+  <span class="small text-body-secondary"><i class="bi bi-arrow-repeat me-1"></i>Updates every 30 seconds</span>
+</div>
+<div class="row row-cols-2 row-cols-lg-5 g-3 mb-4">
+  <div class="col"><div class="card stat-card border-0 shadow-sm border-start border-4 border-primary h-100"><div class="card-body"><div class="small text-body-secondary"><i class="bi bi-grid-3x3-gap text-primary me-1"></i>Total seats</div><div class="fs-2 fw-bold" id="stat-total"><%= stats.cards.totalSeats %></div></div></div></div>
+  <div class="col"><div class="card stat-card border-0 shadow-sm border-start border-4 border-success h-100"><div class="card-body"><div class="small text-body-secondary"><i class="bi bi-check-circle text-success me-1"></i>Available now</div><div class="fs-2 fw-bold text-success" id="stat-available"><%= stats.cards.availableNow %></div></div></div></div>
+  <div class="col"><div class="card stat-card border-0 shadow-sm border-start border-4 border-danger h-100"><div class="card-body"><div class="small text-body-secondary"><i class="bi bi-person-fill text-danger me-1"></i>Occupied now</div><div class="fs-2 fw-bold text-danger" id="stat-occupied"><%= stats.cards.occupiedNow %></div></div></div></div>
+  <div class="col"><div class="card stat-card border-0 shadow-sm border-start border-4 border-info h-100"><div class="card-body"><div class="small text-body-secondary"><i class="bi bi-calendar-check text-info me-1"></i>Today's bookings</div><div class="fs-2 fw-bold" id="stat-today"><%= stats.cards.todayBookings %></div></div></div></div>
+  <div class="col col-12 col-lg"><div class="card stat-card border-0 shadow-sm border-start border-4 border-warning h-100"><div class="card-body"><div class="small text-body-secondary"><i class="bi bi-person-x text-warning me-1"></i>No-shows today</div><div class="fs-2 fw-bold" id="stat-noshow"><%= stats.cards.noShowsToday %></div></div></div></div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-8"><div class="card border-0 shadow-sm"><div class="card-body">
+    <h2 class="h6">Hourly occupancy today</h2>
+    <div class="small text-body-secondary mb-2"><span class="text-success">Green</span> under 60% &middot; <span class="text-warning">Yellow</span> 60-89% &middot; <span class="text-danger">Red</span> 90%+ of seats</div>
+    <div class="chart-box"><canvas id="hourlyChart" aria-label="Hourly occupancy chart" role="img"></canvas></div>
+  </div></div></div>
+  <div class="col-lg-4"><div class="card border-0 shadow-sm h-100"><div class="card-body">
+    <h2 class="h6">Zone usage (last 30 days)</h2>
+    <div class="chart-box"><canvas id="zoneChart" aria-label="Zone usage chart" role="img"></canvas></div>
+  </div></div></div>
+</div>
+<%- include('../partials/footer', { scripts: ['https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js', '/js/admin.js'] }) %>

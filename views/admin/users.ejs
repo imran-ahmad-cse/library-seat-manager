@@ -1,0 +1,38 @@
+<%- include('../partials/header') %>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0"><i class="bi bi-person-gear text-primary me-2"></i>Users</h1>
+  <form class="d-flex gap-2" method="get"><input class="form-control" type="search" name="q" value="<%= q %>" placeholder="Search users" aria-label="Search users"><button class="btn btn-primary" type="submit"><i class="bi bi-search"></i><span class="visually-hidden">Search</span></button></form>
+</div>
+<div class="card border-0 shadow-sm"><div class="table-responsive">
+<table class="table table-hover table-striped align-middle mb-0">
+  <thead class="table-dark"><tr><th>User</th><th>Role</th><th>Status</th><th>Penalties</th><th class="text-end">Actions</th></tr></thead>
+  <tbody>
+  <% if (!users.length) { %><tr><td colspan="5" class="text-center text-body-secondary py-5">No users found.</td></tr><% } %>
+  <% users.forEach(function (u) { const self = u.id === user.id; %>
+    <tr>
+      <td><div class="fw-semibold"><%= u.name %><% if (self) { %> <span class="text-body-secondary small">(you)</span><% } %></div><div class="small text-body-secondary"><%= u.email %><%= u.phone ? ' · ' + u.phone : '' %><%= u.student_id ? ' · ' + u.student_id : '' %></div></td>
+      <td><%- fmt.badge(u.role) %></td>
+      <td><%- fmt.badge(u.status) %></td>
+      <td><% if (u.penalty_count) { %><span class="badge text-bg-danger"><%= u.penalty_count %></span><% } else { %><span class="text-body-secondary">-</span><% } %></td>
+      <td class="text-end">
+        <form method="post" action="/admin/users/<%= u.id %>" class="d-inline-flex flex-wrap gap-1 justify-content-end align-items-center">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="q" value="<%= q %>"><input type="hidden" name="page" value="<%= page %>">
+          <% if (!self) { %>
+            <select name="role" class="form-select form-select-sm w-auto" aria-label="Role for <%= u.name %>">
+              <% ['student', 'staff', 'admin'].forEach(function (r) { %><option value="<%= r %>" <%= u.role === r ? 'selected' : '' %>><%= r %></option><% }); %>
+            </select>
+            <button class="btn btn-outline-primary btn-sm" name="action" value="role" type="submit">Set role</button>
+          <% } %>
+          <% if (u.status === 'pending') { %><button class="btn btn-success btn-sm" name="action" value="approve" type="submit"><i class="bi bi-check-lg me-1"></i>Approve</button><% } %>
+          <% if (u.status === 'suspended') { %><button class="btn btn-success btn-sm" name="action" value="activate" type="submit">Reactivate</button><% } %>
+          <% if (u.status === 'active' && !self) { %><button class="btn btn-danger btn-sm" name="action" value="suspend" type="submit"><i class="bi bi-slash-circle me-1"></i>Suspend</button><% } %>
+          <% if (u.penalty_count) { %><button class="btn btn-warning btn-sm" name="action" value="reset_penalties" type="submit">Reset penalties</button><% } %>
+        </form>
+      </td>
+    </tr>
+  <% }); %>
+  </tbody>
+</table></div></div>
+<div class="small text-body-secondary mt-2"><%= total %> user<%= total === 1 ? '' : 's' %></div>
+<%- include('../partials/pagination') %>
+<%- include('../partials/footer') %>

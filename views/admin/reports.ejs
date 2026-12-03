@@ -1,0 +1,42 @@
+<%- include('../partials/header') %>
+<script type="application/json" id="report-json"><%- JSON.stringify({ peak: report.peak, zones: report.zones }).replace(/</g, '\\u003c') %></script>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0"><i class="bi bi-bar-chart-line text-primary me-2"></i>Reports</h1>
+  <a class="btn btn-outline-success" href="/admin/reports/export.csv?from=<%= from %>&to=<%= to %>"><i class="bi bi-filetype-csv me-1"></i>Export CSV</a>
+</div>
+<form class="row g-2 mb-3" method="get">
+  <div class="col-6 col-md-3"><label class="form-label small mb-1" for="from">From</label><input type="date" class="form-control" id="from" name="from" value="<%= from %>" required></div>
+  <div class="col-6 col-md-3"><label class="form-label small mb-1" for="to">To</label><input type="date" class="form-control" id="to" name="to" value="<%= to %>" required></div>
+  <div class="col-12 col-md-2 d-flex align-items-end"><button class="btn btn-primary w-100" type="submit">Apply</button></div>
+</form>
+<div class="row row-cols-2 row-cols-lg-5 g-3 mb-4">
+  <div class="col"><div class="card border-0 shadow-sm border-start border-4 border-primary h-100"><div class="card-body"><div class="small text-body-secondary">Bookings</div><div class="fs-3 fw-bold"><%= report.summary.total %></div></div></div></div>
+  <div class="col"><div class="card border-0 shadow-sm border-start border-4 border-success h-100"><div class="card-body"><div class="small text-body-secondary">Completed</div><div class="fs-3 fw-bold text-success"><%= report.summary.completed %></div></div></div></div>
+  <div class="col"><div class="card border-0 shadow-sm border-start border-4 border-secondary h-100"><div class="card-body"><div class="small text-body-secondary">Cancelled</div><div class="fs-3 fw-bold"><%= report.summary.cancelled %></div></div></div></div>
+  <div class="col"><div class="card border-0 shadow-sm border-start border-4 border-danger h-100"><div class="card-body"><div class="small text-body-secondary">No-shows</div><div class="fs-3 fw-bold text-danger"><%= report.summary.noShows %></div></div></div></div>
+  <div class="col col-12 col-lg"><div class="card border-0 shadow-sm border-start border-4 border-warning h-100"><div class="card-body"><div class="small text-body-secondary">No-show rate</div><div class="fs-3 fw-bold"><%= report.summary.noShowRate %>%</div></div></div></div>
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-lg-8"><div class="card border-0 shadow-sm h-100"><div class="card-body">
+    <h2 class="h6">Peak hours</h2>
+    <div class="chart-box"><canvas id="peakChart" role="img" aria-label="Bookings by hour of day"></canvas></div>
+    <% if (report.peak.top.length) { %><div class="small mt-2">Busiest: <% report.peak.top.forEach(function (t) { %><span class="badge text-bg-info me-1"><%= t.hour %> (<%= t.count %>)</span><% }); %></div><% } %>
+  </div></div></div>
+  <div class="col-lg-4"><div class="card border-0 shadow-sm h-100"><div class="card-body">
+    <h2 class="h6">Zone usage</h2>
+    <% if (report.zones.values.length) { %><div class="chart-box"><canvas id="zonePie" role="img" aria-label="Zone usage"></canvas></div>
+    <% } else { %><p class="text-body-secondary mb-0">No bookings in this period.</p><% } %>
+  </div></div></div>
+</div>
+<div class="card border-0 shadow-sm"><div class="card-body pb-0"><h2 class="h6 mb-0">No-show rate per student</h2></div>
+<div class="table-responsive"><table class="table table-hover table-striped align-middle mb-0">
+  <thead><tr><th>Student</th><th class="text-end">Bookings</th><th class="text-end">No-shows</th><th style="min-width:9rem">Rate</th></tr></thead>
+  <tbody>
+    <% if (!report.users.length) { %><tr><td colspan="4" class="text-center text-body-secondary py-4">No data for this period.</td></tr><% } %>
+    <% report.users.forEach(function (u) { %>
+      <tr><td><div class="fw-semibold"><%= u.name %></div><div class="small text-body-secondary"><%= u.email %></div></td>
+        <td class="text-end"><%= u.total %></td><td class="text-end"><%= u.noShows %></td>
+        <td><div class="progress" role="progressbar" aria-label="No-show rate" aria-valuenow="<%= u.rate %>" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar <%= u.rate >= 30 ? 'bg-danger' : (u.rate > 0 ? 'bg-warning' : 'bg-success') %>" style="width:<%= Math.max(u.rate, 8) %>%"><%= u.rate %>%</div></div></td></tr>
+    <% }); %>
+  </tbody></table></div></div>
+<%- include('../partials/footer', { scripts: ['https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js', '/js/admin.js'] }) %>

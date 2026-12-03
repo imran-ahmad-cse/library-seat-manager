@@ -1,0 +1,41 @@
+<%- include('partials/header') %>
+<% const f = function (n) { return errors[n] ? 'is-invalid' : ''; }; %>
+<div class="row justify-content-center">
+  <div class="col-12 col-md-9 col-lg-6">
+    <div class="card shadow border-0 rounded-4">
+      <div class="card-body p-4">
+        <h1 class="h4 mb-1">Create your account</h1>
+        <p class="text-body-secondary small">Takes a minute. You can book seats straight away.</p>
+        <form method="post" action="/register" class="needs-validation" novalidate>
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <div class="mb-3"><label class="form-label" for="name">Full name</label>
+            <input class="form-control <%= f('name') %>" id="name" name="name" value="<%= old.name || '' %>" minlength="2" maxlength="100" required autocomplete="name">
+            <div class="invalid-feedback"><%= errors.name || 'Enter your full name.' %></div></div>
+          <div class="mb-3"><label class="form-label" for="email">Email</label>
+            <input type="email" class="form-control <%= f('email') %>" id="email" name="email" value="<%= old.email || '' %>" required autocomplete="email">
+            <div class="invalid-feedback"><%= errors.email || 'Enter a valid email address.' %></div></div>
+          <div class="row g-3">
+            <div class="col-sm-6"><label class="form-label" for="phone">Phone <span class="text-body-secondary">(optional)</span></label>
+              <input type="tel" class="form-control <%= f('phone') %>" id="phone" name="phone" value="<%= old.phone || '' %>" pattern="[0-9+\-\s]{7,15}" autocomplete="tel">
+              <div class="invalid-feedback"><%= errors.phone || 'Enter 7-15 digits.' %></div></div>
+            <div class="col-sm-6"><label class="form-label" for="student_id">Student / member ID <span class="text-body-secondary">(optional)</span></label>
+              <input class="form-control <%= f('student_id') %>" id="student_id" name="student_id" value="<%= old.student_id || '' %>" maxlength="50">
+              <div class="invalid-feedback"><%= errors.student_id || '' %></div></div>
+          </div>
+          <div class="row g-3 mt-0">
+            <div class="col-sm-6"><label class="form-label" for="password">Password</label>
+              <input type="password" class="form-control <%= f('password') %>" id="password" name="password" minlength="8" required autocomplete="new-password">
+              <div class="form-text">8+ characters, with a letter and a number.</div>
+              <div class="invalid-feedback"><%= errors.password || 'At least 8 characters.' %></div></div>
+            <div class="col-sm-6"><label class="form-label" for="confirm">Confirm password</label>
+              <input type="password" class="form-control <%= f('confirm') %>" id="confirm" name="confirm" required autocomplete="new-password">
+              <div class="invalid-feedback"><%= errors.confirm || 'Re-enter your password.' %></div></div>
+          </div>
+          <button class="btn btn-success btn-lg w-100 mt-4" type="submit"><i class="bi bi-person-plus-fill me-1"></i>Create account</button>
+        </form>
+        <p class="text-center small mt-3 mb-0">Already registered? <a href="/login">Log in</a></p>
+      </div>
+    </div>
+  </div>
+</div>
+<%- include('partials/footer') %>

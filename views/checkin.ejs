@@ -1,0 +1,22 @@
+<%- include('partials/header') %>
+<div class="row justify-content-center">
+  <div class="col-12 col-md-8 col-lg-5">
+    <div class="card shadow border-0 rounded-4">
+      <div class="card-body p-4">
+        <div class="text-center mb-3"><i class="bi bi-qr-code-scan display-5 text-success"></i><h1 class="h4 mt-2 mb-1">Check in</h1>
+          <p class="text-body-secondary small mb-0">Scan your booking QR code or type the 8-character code.</p></div>
+        <div id="qr-reader" class="mb-3 d-none rounded-3 overflow-hidden"></div>
+        <div class="mb-3">
+          <label class="form-label" for="codeInput">Booking code</label>
+          <input class="form-control form-control-lg text-center font-monospace text-uppercase" id="codeInput" maxlength="12" value="<%= code %>" autocomplete="off" autocapitalize="characters" placeholder="e.g. K7M2QX9A">
+        </div>
+        <div class="d-grid gap-2">
+          <button class="btn btn-success btn-lg" id="checkinBtn" type="button"><i class="bi bi-box-arrow-in-right me-1"></i>Check in</button>
+          <button class="btn btn-outline-primary" id="scanBtn" type="button"><i class="bi bi-camera me-1"></i>Scan QR code</button>
+        </div>
+        <div class="alert alert-info small mt-3 mb-0"><i class="bi bi-info-circle-fill me-1"></i>Camera scanning needs HTTPS (or localhost) and camera permission. If it does not work, type the code instead.</div>
+      </div>
+    </div>
+  </div>
+</div>
+<%- include('partials/footer', { scripts: ['https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js', '/js/checkin.js'] }) %>

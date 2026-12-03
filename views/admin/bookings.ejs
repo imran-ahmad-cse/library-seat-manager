@@ -1,0 +1,62 @@
+<%- include('../partials/header') %>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0"><i class="bi bi-calendar-check text-primary me-2"></i>Bookings</h1>
+  <button class="btn btn-success" type="button" data-bs-toggle="collapse" data-bs-target="#manualBox"><i class="bi bi-plus-circle me-1"></i>Manual booking</button>
+</div>
+
+<div class="collapse mb-3" id="manualBox">
+  <div class="card border-0 shadow-sm"><div class="card-body">
+    <h2 class="h6 mb-3">Create a booking for a student</h2>
+    <form method="post" action="/admin/bookings" class="row g-2 needs-validation" novalidate>
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="col-md-4"><label class="form-label small mb-1" for="mUser">Student email, phone or ID</label><input class="form-control" id="mUser" name="user" required></div>
+      <div class="col-md-4"><label class="form-label small mb-1" for="mSeat">Seat</label>
+        <select class="form-select" id="mSeat" name="seat_id" required>
+          <option value="">Choose a seat...</option>
+          <% let lastZone = ''; seats.forEach(function (s) { if (s.zone_name !== lastZone) { if (lastZone) { %></optgroup><% } lastZone = s.zone_name; %><optgroup label="<%= s.zone_name %>"><% } %>
+            <option value="<%= s.id %>" <%= s.status !== 'active' ? 'disabled' : '' %>><%= s.label %><%= s.status !== 'active' ? ' (' + s.status + ')' : '' %></option>
+          <% }); if (lastZone) { %></optgroup><% } %>
+        </select></div>
+      <div class="col-md-4"><label class="form-label small mb-1" for="mDate">Date</label><input type="date" class="form-control" id="mDate" name="date" value="<%= today %>" required></div>
+      <div class="col-6 col-md-3"><label class="form-label small mb-1" for="mStart">Start</label><input type="time" class="form-control" id="mStart" name="start_time" value="<%= S.open_time %>" required></div>
+      <div class="col-6 col-md-3"><label class="form-label small mb-1" for="mEnd">End</label><input type="time" class="form-control" id="mEnd" name="end_time" value="<%= S.close_time %>" required></div>
+      <div class="col-md-4 d-flex align-items-end"><div class="form-check"><input class="form-check-input" type="checkbox" id="mOverride" name="override"><label class="form-check-label small" for="mOverride">Override rules (limits, bans, past times)</label></div></div>
+      <div class="col-md-2 d-flex align-items-end"><button class="btn btn-success w-100" type="submit">Book</button></div>
+    </form>
+  </div></div>
+</div>
+
+<form class="row g-2 mb-3" method="get">
+  <div class="col-12 col-md-5"><input class="form-control" type="search" name="q" value="<%= q %>" placeholder="Search name, email, code or seat" aria-label="Search bookings"></div>
+  <div class="col-6 col-md-3"><select class="form-select" name="status" aria-label="Filter by status">
+    <option value="">All statuses</option>
+    <% ['booked', 'checked_in', 'completed', 'cancelled', 'no_show'].forEach(function (s) { %><option value="<%= s %>" <%= status === s ? 'selected' : '' %>><%= s.replace('_', ' ') %></option><% }); %>
+  </select></div>
+  <div class="col-6 col-md-2"><input class="form-control" type="date" name="date" value="<%= date %>" aria-label="Filter by date"></div>
+  <div class="col-12 col-md-2 d-grid"><button class="btn btn-primary" type="submit"><i class="bi bi-search me-1"></i>Filter</button></div>
+</form>
+
+<div class="card border-0 shadow-sm"><div class="table-responsive">
+<table class="table table-hover table-striped align-middle mb-0">
+  <thead class="table-dark"><tr><th>Code</th><th>Student</th><th>Seat</th><th>When</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+  <tbody>
+  <% if (!rows.length) { %><tr><td colspan="6" class="text-center text-body-secondary py-5"><i class="bi bi-inbox display-6 d-block mb-1"></i>No bookings match your filters.</td></tr><% } %>
+  <% rows.forEach(function (b) { %>
+    <tr>
+      <td><code><%= b.code %></code></td>
+      <td><div class="fw-semibold"><%= b.user_name %></div><div class="small text-body-secondary"><%= b.user_email %></div></td>
+      <td><%= b.zone_name %><div class="small text-body-secondary">Seat <%= b.seat_label %></div></td>
+      <td class="text-nowrap"><%= fmt.date(b.start_time) %><div class="small text-body-secondary"><%= fmt.time(b.start_time) %> - <%= fmt.time(b.end_time) %></div></td>
+      <td><%- fmt.badge(b.status) %></td>
+      <td class="text-end text-nowrap">
+        <% if (b.status === 'booked') { %><button class="btn btn-success btn-sm" data-booking-action="checkin" data-id="<%= b.id %>" title="Check in"><i class="bi bi-box-arrow-in-right"></i><span class="visually-hidden">Check in</span></button><% } %>
+        <% if (b.status === 'checked_in') { %><button class="btn btn-secondary btn-sm" data-booking-action="checkout" data-id="<%= b.id %>" title="Check out"><i class="bi bi-box-arrow-right"></i><span class="visually-hidden">Check out</span></button><% } %>
+        <% if (b.status === 'booked' || b.status === 'checked_in') { %><button class="btn btn-danger btn-sm" data-booking-action="cancel" data-id="<%= b.id %>" data-message="Cancel <%= b.user_name %>'s booking for seat <%= b.seat_label %>?" title="Cancel"><i class="bi bi-x-circle"></i><span class="visually-hidden">Cancel</span></button><% } %>
+      </td>
+    </tr>
+  <% }); %>
+  </tbody>
+</table></div></div>
+<div class="small text-body-secondary mt-2"><%= total %> booking<%= total === 1 ? '' : 's' %></div>
+<%- include('../partials/pagination') %>
+<%- include('../partials/footer') %>

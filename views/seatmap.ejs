@@ -1,0 +1,76 @@
+<%- include('partials/header') %>
+<script type="application/json" id="seatmap-config"><%- JSON.stringify(config).replace(/</g, '\\u003c') %></script>
+<div class="page-seatmap">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0"><i class="bi bi-grid-3x3-gap text-primary me-2"></i>Book a seat</h1>
+  <span class="badge text-bg-info fs-6 fw-normal" id="windowLabel"></span>
+</div>
+<% if (ban) { %><div class="alert alert-danger" role="alert"><i class="bi bi-slash-circle-fill me-2"></i>Booking is suspended until <strong><%= fmt.dt(ban.expires_at) %></strong> because of repeated no-shows. You can still look at the map.</div><% } %>
+
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card shadow-sm border-0 mb-3">
+      <div class="card-body">
+        <div class="row g-2">
+          <div class="col-12 col-sm-5">
+            <label class="form-label small mb-1" for="dateInput">Date</label>
+            <input type="date" id="dateInput" class="form-control" min="<%= config.today %>" max="<%= config.maxDate %>" value="<%= config.today %>">
+          </div>
+          <div class="col-12 col-sm-7">
+            <label class="form-label small mb-1" for="slotSelect">Time slot</label>
+            <select id="slotSelect" class="form-select"></select>
+          </div>
+          <div class="col-12 d-none" id="customRange">
+            <div class="row g-2">
+              <div class="col-6"><label class="form-label small mb-1" for="startHour">From</label><select id="startHour" class="form-select"></select></div>
+              <div class="col-6"><label class="form-label small mb-1" for="endHour">To</label><select id="endHour" class="form-select"></select></div>
+            </div>
+          </div>
+        </div>
+        <hr class="my-3">
+        <ul class="nav nav-pills zone-tabs flex-nowrap" id="zoneTabs" role="tablist" aria-label="Zones"></ul>
+        <div class="d-flex flex-wrap gap-2 mt-3" role="group" aria-label="Seat filters">
+          <input type="checkbox" class="btn-check" id="fSocket" autocomplete="off"><label class="btn btn-outline-primary btn-sm" for="fSocket"><i class="bi bi-plug-fill me-1"></i>Power socket</label>
+          <input type="checkbox" class="btn-check" id="fWindow" autocomplete="off"><label class="btn btn-outline-primary btn-sm" for="fWindow"><i class="bi bi-brightness-high-fill me-1"></i>Window</label>
+          <input type="checkbox" class="btn-check" id="fQuiet" autocomplete="off"><label class="btn btn-outline-primary btn-sm" for="fQuiet"><i class="bi bi-volume-mute-fill me-1"></i>Quiet</label>
+        </div>
+      </div>
+    </div>
+
+    <div class="card shadow-sm border-0">
+      <div class="card-body">
+        <%- include('partials/legend') %>
+        <div class="d-flex flex-wrap gap-2 my-3" id="seatSummary" aria-live="polite"></div>
+        <div id="seatGrid" aria-live="polite"></div>
+        <div id="waitBox" class="alert alert-info mt-3 d-none">
+          <i class="bi bi-hourglass-split me-1"></i><strong>This time is full.</strong> Join the waitlist and we will notify you when a seat opens up.
+          <button class="btn btn-info btn-sm ms-sm-2 mt-2 mt-sm-0" id="waitBtn" type="button"><i class="bi bi-bell me-1"></i>Join waitlist</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card shadow border-0 seat-panel" id="seatPanel">
+      <div class="card-body">
+        <div id="panelEmpty" class="text-center text-body-secondary py-2"><i class="bi bi-hand-index-thumb fs-3 d-block mb-1"></i>Tap a green seat to select it.</div>
+        <div id="panelDetails" class="d-none">
+          <div class="d-flex justify-content-between align-items-center">
+            <h2 class="h5 mb-0"><span id="pSeat"></span></h2>
+            <span class="badge text-bg-primary"><i class="bi bi-check-circle-fill me-1"></i>Selected</span>
+          </div>
+          <div class="text-body-secondary small mb-2" id="pZone"></div>
+          <div class="d-flex flex-wrap gap-1 mb-2" id="pFeatures"></div>
+          <div class="small mb-3"><i class="bi bi-clock me-1"></i><span id="pWhen"></span></div>
+          <% if (ban) { %>
+            <button class="btn btn-secondary w-100" type="button" disabled>Booking suspended</button>
+          <% } else { %>
+            <button class="btn btn-success btn-lg w-100" id="confirmBtn" type="button"><i class="bi bi-check2-circle me-1"></i>Confirm Booking</button>
+          <% } %>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+<%- include('partials/footer', { scripts: ['/js/seatmap.js'] }) %>

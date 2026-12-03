@@ -1,0 +1,59 @@
+/* Library Seat Manager - custom styles on top of Bootstrap 5.3.
+   Colour system: success = available/OK, danger = booked/errors, warning = reserved/pending,
+   primary = selected/actions, secondary = blocked, info = notes/waitlist.
+   To re-theme, override Bootstrap's variables below (e.g. --bs-primary) - nothing else needs to change. */
+:root { --bottom-nav-h: 0px; --radius: 1rem; }
+body.has-bottom-nav { --bottom-nav-h: 62px; padding-bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom)); }
+body { -webkit-tap-highlight-color: transparent; }
+.card { border-radius: var(--radius); }
+.card-header { border-top-left-radius: var(--radius) !important; border-top-right-radius: var(--radius) !important; }
+.btn:focus-visible, .form-control:focus-visible, .nav-link:focus-visible, a:focus-visible { outline: 3px solid var(--bs-warning); outline-offset: 2px; }
+.stat-card .fs-2, .stat-card .fs-3 { line-height: 1.1; }
+.chart-box { position: relative; height: 280px; }
+.notif-unread { background: var(--bs-info-bg-subtle); }
+.booking-card .btn { min-height: 38px; }
+
+/* ----- Seats ----- */
+.seat { width: 48px; height: 48px; padding: 0; border-radius: .7rem; display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
+  line-height: 1.05; font-weight: 600; font-size: .78rem; position: relative; transition: transform .12s ease, box-shadow .12s ease; touch-action: manipulation; }
+.seat i { font-size: .8rem; }
+.seat .feat { position: absolute; top: 2px; right: 3px; font-size: .55rem; opacity: .85; }
+.seat:not(.disabled):hover { transform: scale(1.1); box-shadow: var(--bs-box-shadow); }
+.seat.disabled { cursor: not-allowed; opacity: .8; }
+.seat-selected { box-shadow: 0 0 0 3px var(--bs-primary-border-subtle), var(--bs-box-shadow); transform: scale(1.08); }
+.seat-mine { border-width: 2px; background: var(--bs-primary-bg-subtle); color: var(--bs-primary-text-emphasis); }
+.seat-dim { opacity: .25; }
+.seat-row { display: flex; align-items: center; gap: .6rem; }
+.seat-row .row-label { width: 1.6rem; text-align: center; font-weight: 700; color: var(--bs-secondary-color); flex: none; }
+.legend-dot { display: inline-flex; width: 1.4rem; height: 1.4rem; border-radius: .4rem; align-items: center; justify-content: center; color: #fff; font-size: .7rem; vertical-align: middle; margin-right: .25rem; }
+.legend-dot.bg-warning { color: #000; }
+.zone-tabs { overflow-x: auto; scrollbar-width: thin; padding-bottom: .25rem; }
+.zone-tabs .nav-link { white-space: nowrap; }
+
+/* Seat details panel: side card on desktop, bottom sheet on phones/tablets */
+.seat-panel { position: sticky; top: 76px; }
+@media (max-width: 991.98px) {
+  .seat-panel { position: fixed; left: 0; right: 0; top: auto; bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom)); z-index: 1025;
+    border-radius: 1rem 1rem 0 0; box-shadow: 0 -6px 24px rgba(0, 0, 0, .18) !important; display: none; }
+  .seat-panel.has-selection { display: block; }
+  .page-seatmap { padding-bottom: 12rem; }
+}
+
+/* ----- Mobile bottom navigation (students) ----- */
+.bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1030; height: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom); display: flex; background: var(--bs-body-bg); border-top: 1px solid var(--bs-border-color); box-shadow: 0 -2px 10px rgba(0, 0, 0, .06); }
+.bottom-nav a { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: .68rem; color: var(--bs-secondary-color); text-decoration: none; }
+.bottom-nav a i { font-size: 1.25rem; }
+.bottom-nav a.active { color: var(--bs-primary); font-weight: 600; }
+
+/* ----- Small screens ----- */
+@media (max-width: 575.98px) {
+  main.container { padding-left: .75rem; padding-right: .75rem; }
+  h1.h3 { font-size: 1.35rem; }
+  .table { font-size: .85rem; }
+  .btn-lg { font-size: 1rem; }
+  .toast-container { left: 0; right: 0; }
+  .toast-container .toast { width: auto; max-width: none; }
+}
+.site-footer { margin-bottom: 0; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

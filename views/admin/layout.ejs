@@ -1,0 +1,96 @@
+<%- include('../partials/header') %>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0"><i class="bi bi-diagram-3 text-primary me-2"></i>Seat layout</h1>
+  <button class="btn btn-success" type="button" data-zone-edit data-action="/admin/zones" data-name="" data-desc="" data-quiet="0" data-title="New zone"><i class="bi bi-plus-circle me-1"></i>New zone</button>
+</div>
+<div class="card border-0 shadow-sm mb-3"><div class="card-body"><%- include('../partials/legend') %>
+  <div class="small text-body-secondary mt-2">Tap a seat to edit its features, block it for maintenance, or reserve it. Colours here: green = active, yellow = reserved, grey = blocked.</div></div></div>
+
+<% if (!zones.length) { %><div class="text-center py-5 text-body-secondary"><i class="bi bi-diagram-3 display-4 d-block mb-2"></i>No zones yet. Create your first zone to start adding seats.</div><% } %>
+<% zones.forEach(function (z) { const zs = seats.filter(function (s) { return s.zone_id === z.id; }); %>
+<div class="card border-0 shadow-sm mb-3">
+  <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div><strong><%= z.name %></strong> <span class="badge text-bg-secondary"><%= zs.length %> seats</span> <% if (z.is_quiet) { %><span class="badge text-bg-info"><i class="bi bi-volume-mute-fill me-1"></i>Quiet</span><% } %>
+      <div class="small text-body-secondary"><%= z.description || '' %></div></div>
+    <div class="d-flex gap-1">
+      <button class="btn btn-outline-success btn-sm" data-bulk data-zone="<%= z.id %>" data-name="<%= z.name %>"><i class="bi bi-grid-3x3 me-1"></i>Add seats</button>
+      <button class="btn btn-outline-primary btn-sm" data-zone-edit data-action="/admin/zones/<%= z.id %>/update" data-name="<%= z.name %>" data-desc="<%= z.description || '' %>" data-quiet="<%= z.is_quiet %>" data-title="Edit zone"><i class="bi bi-pencil"></i><span class="visually-hidden">Edit zone</span></button>
+      <form method="post" action="/admin/zones/<%= z.id %>/delete" data-confirm="Delete zone <%= z.name %> and all its seats? This cannot be undone.">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button class="btn btn-outline-danger btn-sm" type="submit"><i class="bi bi-trash"></i><span class="visually-hidden">Delete zone</span></button>
+      </form>
+    </div>
+  </div>
+  <div class="card-body">
+    <% if (!zs.length) { %><div class="text-body-secondary small">No seats yet. Use "Add seats" to create a grid.</div><% } %>
+    <% const rows = {}; zs.forEach(function (s) { (rows[s.row_no] = rows[s.row_no] || []).push(s); }); %>
+    <% Object.keys(rows).forEach(function (r) { %>
+    <div class="seat-row mb-2">
+      <span class="row-label"><%= rows[r][0].label.replace(/\d+$/, '') %></span>
+      <div class="d-flex flex-wrap gap-2">
+        <% rows[r].forEach(function (s) {
+          const cls = { active: 'btn-success', reserved: 'btn-warning', blocked: 'btn-secondary' }[s.status];
+          const ico = { active: 'check-lg', reserved: 'bookmark-fill', blocked: 'lock-fill' }[s.status]; %>
+          <button type="button" class="btn <%= cls %> seat" data-seat-edit data-id="<%= s.id %>" data-label="<%= s.label %>" data-status="<%= s.status %>" data-reason="<%= s.status_reason || '' %>" data-socket="<%= s.has_socket %>" data-window="<%= s.near_window %>" data-quiet="<%= s.is_quiet %>" aria-label="Edit seat <%= s.label %> (<%= s.status %>)" title="<%= s.label %> - <%= s.status %><%= s.status_reason ? ': ' + s.status_reason : '' %>">
+            <span><%= s.label %></span><i class="bi bi-<%= ico %>" aria-hidden="true"></i>
+            <% if (s.has_socket) { %><i class="bi bi-plug-fill feat" aria-hidden="true"></i><% } %>
+          </button>
+        <% }); %>
+      </div>
+    </div>
+    <% }); %>
+  </div>
+</div>
+<% }); %>
+
+<!-- Zone modal -->
+<div class="modal fade" id="zoneModal" tabindex="-1" aria-labelledby="zoneModalTitle" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><form class="modal-content needs-validation" method="post" id="zoneForm" novalidate>
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <div class="modal-header"><h5 class="modal-title" id="zoneModalTitle">Zone</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+  <div class="modal-body">
+    <div class="mb-3"><label class="form-label" for="zName">Zone name</label><input class="form-control" id="zName" name="name" required minlength="2" maxlength="80"><div class="invalid-feedback">Enter a name (2-80 characters).</div></div>
+    <div class="mb-3"><label class="form-label" for="zDesc">Description</label><input class="form-control" id="zDesc" name="description" maxlength="255"></div>
+    <div class="form-check"><input class="form-check-input" type="checkbox" id="zQuiet" name="is_quiet"><label class="form-check-label" for="zQuiet">Quiet zone</label></div>
+  </div>
+  <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary" type="submit">Save zone</button></div>
+</form></div></div>
+
+<!-- Bulk seats modal -->
+<div class="modal fade" id="bulkModal" tabindex="-1" aria-labelledby="bulkTitle" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><form class="modal-content needs-validation" method="post" id="bulkForm" novalidate>
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <div class="modal-header"><h5 class="modal-title" id="bulkTitle">Add seats</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+  <div class="modal-body">
+    <div class="row g-3">
+      <div class="col-4"><label class="form-label" for="bLetter">Label prefix</label><input class="form-control text-uppercase" id="bLetter" name="start_letter" value="A" maxlength="1" pattern="[A-Za-z]" required><div class="form-text">First row letter</div></div>
+      <div class="col-4"><label class="form-label" for="bRows">Rows</label><input type="number" class="form-control" id="bRows" name="rows" value="3" min="1" max="26" required></div>
+      <div class="col-4"><label class="form-label" for="bCols">Columns</label><input type="number" class="form-control" id="bCols" name="cols" value="6" min="1" max="30" required></div>
+    </div>
+    <p class="small text-body-secondary mt-2 mb-3">Example: prefix A, 2 rows, 3 columns creates A1 A2 A3 and B1 B2 B3. Existing labels are skipped.</p>
+    <div class="form-check"><input class="form-check-input" type="checkbox" id="bSocket" name="has_socket"><label class="form-check-label" for="bSocket">Every seat has a power socket</label></div>
+    <div class="form-check"><input class="form-check-input" type="checkbox" id="bWindow" name="window_edges"><label class="form-check-label" for="bWindow">First and last column are window seats</label></div>
+    <div class="form-check"><input class="form-check-input" type="checkbox" id="bQuiet" name="is_quiet"><label class="form-check-label" for="bQuiet">Quiet seats</label></div>
+  </div>
+  <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button class="btn btn-success" type="submit">Add seats</button></div>
+</form></div></div>
+
+<!-- Seat modal -->
+<div class="modal fade" id="seatModal" tabindex="-1" aria-labelledby="seatModalTitle" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+  <form method="post" id="seatForm" class="needs-validation" novalidate>
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="modal-header"><h5 class="modal-title" id="seatModalTitle">Seat</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+    <div class="modal-body">
+      <div class="mb-3"><label class="form-label" for="sStatus">Status</label>
+        <select class="form-select" id="sStatus" name="status"><option value="active">Active (bookable)</option><option value="reserved">Reserved (not bookable)</option><option value="blocked">Blocked (maintenance)</option></select></div>
+      <div class="mb-3 d-none" id="sReasonBox"><label class="form-label" for="sReason">Reason</label><input class="form-control" id="sReason" name="reason" maxlength="255" placeholder="e.g. Broken chair"></div>
+      <div class="form-check"><input class="form-check-input" type="checkbox" id="sSocket" name="has_socket"><label class="form-check-label" for="sSocket">Power socket</label></div>
+      <div class="form-check"><input class="form-check-input" type="checkbox" id="sWindow" name="near_window"><label class="form-check-label" for="sWindow">Window seat</label></div>
+      <div class="form-check"><input class="form-check-input" type="checkbox" id="sQuiet" name="is_quiet"><label class="form-check-label" for="sQuiet">Quiet</label></div>
+    </div>
+    <div class="modal-footer justify-content-between">
+      <button type="button" class="btn btn-outline-danger" id="seatDeleteBtn"><i class="bi bi-trash me-1"></i>Delete seat</button>
+      <div><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button> <button class="btn btn-primary" type="submit">Save</button></div>
+    </div>
+  </form>
+  <form method="post" id="seatDeleteForm" data-confirm="Delete this seat permanently?"><input type="hidden" name="_csrf" value="<%= csrfToken %>"></form>
+</div></div></div>
+<%- include('../partials/footer', { scripts: ['/js/admin.js'] }) %>

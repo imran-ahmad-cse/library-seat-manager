@@ -1,0 +1,26 @@
+<%- include('partials/header') %>
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0"><i class="bi bi-calendar-check text-primary me-2"></i>My bookings</h1>
+  <a class="btn btn-success" href="/seats"><i class="bi bi-plus-circle me-1"></i>New booking</a>
+</div>
+<ul class="nav nav-tabs mb-3 flex-nowrap overflow-auto" role="tablist">
+  <li class="nav-item" role="presentation"><button class="nav-link <%= mine.active.length || !mine.upcoming.length ? 'active' : '' %> text-nowrap" data-bs-toggle="tab" data-bs-target="#tab-active" type="button" role="tab">Active <span class="badge text-bg-success"><%= mine.active.length %></span></button></li>
+  <li class="nav-item" role="presentation"><button class="nav-link <%= !mine.active.length && mine.upcoming.length ? 'active' : '' %> text-nowrap" data-bs-toggle="tab" data-bs-target="#tab-upcoming" type="button" role="tab">Upcoming <span class="badge text-bg-primary"><%= mine.upcoming.length %></span></button></li>
+  <li class="nav-item" role="presentation"><button class="nav-link text-nowrap" data-bs-toggle="tab" data-bs-target="#tab-past" type="button" role="tab">Past <span class="badge text-bg-secondary"><%= mine.past.length %></span></button></li>
+</ul>
+<% const empty = function (icon, text) { return '<div class="text-center py-5 text-body-secondary"><i class="bi bi-' + icon + ' display-4 d-block mb-2"></i>' + text + '</div>'; }; %>
+<div class="tab-content">
+  <div class="tab-pane fade <%= mine.active.length || !mine.upcoming.length ? 'show active' : '' %>" id="tab-active" role="tabpanel">
+    <% if (!mine.active.length) { %><%- empty('calendar-x', 'No active booking right now.') %><% } %>
+    <div class="row g-3"><% mine.active.forEach(function (b) { %><div class="col-md-6"><%- include('partials/bookingCard', { b: b }) %></div><% }); %></div>
+  </div>
+  <div class="tab-pane fade <%= !mine.active.length && mine.upcoming.length ? 'show active' : '' %>" id="tab-upcoming" role="tabpanel">
+    <% if (!mine.upcoming.length) { %><%- empty('calendar-plus', 'Nothing booked yet. Reserve a seat for later.') %><% } %>
+    <div class="row g-3"><% mine.upcoming.forEach(function (b) { %><div class="col-md-6"><%- include('partials/bookingCard', { b: b }) %></div><% }); %></div>
+  </div>
+  <div class="tab-pane fade" id="tab-past" role="tabpanel">
+    <% if (!mine.past.length) { %><%- empty('clock-history', 'Your past bookings will show up here.') %><% } %>
+    <div class="row g-3"><% mine.past.forEach(function (b) { %><div class="col-md-6"><%- include('partials/bookingCard', { b: b }) %></div><% }); %></div>
+  </div>
+</div>
+<%- include('partials/footer') %>
