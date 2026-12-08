@@ -7,6 +7,7 @@
 </div>
 <% if (ban) { %><div class="alert alert-danger" role="alert"><i class="bi bi-slash-circle-fill me-2"></i>Booking is suspended until <strong><%= fmt.dt(ban.expires_at) %></strong> because of repeated no-shows. You can still look at the map.</div><% } %>
 
+<div id="holidayBanner" class="alert alert-info d-none"><i class="bi bi-calendar-x-fill me-2"></i><span id="holidayText"></span></div>
 <div class="row g-3">
   <div class="col-lg-8">
     <div class="card shadow-sm border-0 mb-3">

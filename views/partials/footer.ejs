@@ -1,16 +1,33 @@
-</main>
+</div>
 <footer class="border-top py-3 small text-body-secondary text-center site-footer">
   &copy; <%= new Date().getFullYear() %> <%= libraryName %>. All rights reserved.
 </footer>
+</main>
+</div>
 
-<% if (locals.user && user.role === 'student') { const p = locals.currentPath || ''; %>
-<nav class="bottom-nav d-lg-none" aria-label="Quick navigation">
-  <a href="/dashboard" class="<%= p === '/dashboard' ? 'active' : '' %>"><i class="bi bi-house-door-fill"></i><span>Home</span></a>
-  <a href="/seats" class="<%= p === '/seats' ? 'active' : '' %>"><i class="bi bi-grid-3x3-gap-fill"></i><span>Book</span></a>
-  <a href="/my-bookings" class="<%= p === '/my-bookings' ? 'active' : '' %>"><i class="bi bi-calendar-check-fill"></i><span>Bookings</span></a>
-  <a href="/checkin" class="<%= p === '/checkin' ? 'active' : '' %>"><i class="bi bi-qr-code-scan"></i><span>Check in</span></a>
-  <a href="/profile" class="<%= p === '/profile' ? 'active' : '' %>"><i class="bi bi-person-fill"></i><span>Profile</span></a>
+<% if (locals.user) { %>
+<nav class="bottom-nav d-lg-none" aria-label="Main navigation">
+  <div class="bn-scroll" id="bnScroll">
+    <% menu.bar.forEach(function (it) { const b = badges[it.badge]; %>
+      <a class="bn-item <%= activeKey === it.key ? 'active' : '' %>" href="<%= it.href %>" <%- activeKey === it.key ? 'aria-current="page"' : '' %>>
+        <i class="bi bi-<%= it.icon %>" aria-hidden="true"></i><span><%= it.label %></span>
+        <% if (b) { %><em class="bn-badge"><%= b > 99 ? '99+' : b %></em><% } %>
+      </a>
+    <% }); %>
+  </div>
+  <button class="bn-more" type="button" data-bs-toggle="offcanvas" data-bs-target="#moreSheet" aria-controls="moreSheet"><i class="bi bi-grid-fill" aria-hidden="true"></i><span>More</span></button>
 </nav>
+<div class="offcanvas offcanvas-bottom more-sheet" tabindex="-1" id="moreSheet" aria-labelledby="moreTitle">
+  <div class="offcanvas-header"><h5 class="offcanvas-title" id="moreTitle">All features</h5><button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button></div>
+  <div class="offcanvas-body pt-0">
+    <div class="list-group list-group-flush">
+      <% menu.more.forEach(function (it) { const b = badges[it.badge]; %>
+        <a class="list-group-item list-group-item-action d-flex align-items-center gap-3 py-3" href="<%= it.href %>"><i class="bi bi-<%= it.icon %> fs-5 text-primary" aria-hidden="true"></i><span><%= it.label %></span><% if (b) { %><span class="badge rounded-pill text-bg-danger ms-auto"><%= b %></span><% } %></a>
+      <% }); %>
+      <form method="post" action="/logout"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="list-group-item list-group-item-action d-flex align-items-center gap-3 py-3 text-danger" type="submit"><i class="bi bi-box-arrow-right fs-5" aria-hidden="true"></i><span>Log out</span></button></form>
+    </div>
+  </div>
+</div>
 <% } %>
 
 <div class="toast-container position-fixed top-0 end-0 p-3" id="toastBox" style="z-index:2000"></div>

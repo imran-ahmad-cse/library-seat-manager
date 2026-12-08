@@ -1,0 +1,29 @@
+<%- include('../../partials/header') %>
+<a href="/admin/fees" class="small text-decoration-none"><i class="bi bi-arrow-left me-1"></i>Fees</a>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 my-2"><h1 class="h3 mb-0">Fee and discount reports</h1>
+  <a class="btn btn-outline-success btn-sm" href="/admin/export/payments?from=<%= r.from %>&to=<%= r.to %>"><i class="bi bi-filetype-csv me-1"></i>Payments CSV</a></div>
+<form class="row g-2 mb-3" method="get"><div class="col-6 col-md-3"><input type="date" class="form-control" name="from" value="<%= r.from %>" aria-label="From"></div><div class="col-6 col-md-3"><input type="date" class="form-control" name="to" value="<%= r.to %>" aria-label="To"></div><div class="col-12 col-md-2 d-grid"><button class="btn btn-primary" type="submit">Apply</button></div></form>
+<div class="row row-cols-2 row-cols-lg-4 g-3 mb-3">
+  <div class="col"><div class="card border-0 shadow-sm border-start border-4 border-success"><div class="card-body"><div class="small text-body-secondary">Collected</div><div class="fs-4 fw-bold text-success"><%= fmt.money(r.collected) %></div><div class="small"><%= r.count %> payments</div></div></div></div>
+  <div class="col"><div class="card border-0 shadow-sm border-start border-4 border-info"><div class="card-body"><div class="small text-body-secondary">Discount given</div><div class="fs-4 fw-bold"><%= fmt.money(r.discount.total) %></div><div class="small"><%= r.discount.pctOfBilled %>% of billed</div></div></div></div>
+  <div class="col"><div class="card border-0 shadow-sm border-start border-4 border-primary"><div class="card-body"><div class="small text-body-secondary">Students with discounts</div><div class="fs-4 fw-bold"><%= r.discount.students %></div></div></div></div>
+  <div class="col"><div class="card border-0 shadow-sm border-start border-4 border-warning"><div class="card-body"><div class="small text-body-secondary">Discount lines</div><div class="fs-4 fw-bold"><%= r.discount.lines %></div></div></div></div>
+</div>
+<%
+const block = function (title, rows, a, b) { return { title: title, rows: rows, a: a, b: b }; };
+const blocks = [block('Collection by day', r.byDay, 'k', 'amount'), block('Collection by method', r.byMethod, 'k', 'amount'), block('Collection by plan', r.byPlan, 'k', 'amount'),
+  block('Discount by kind', r.discount.byKind, 'k', 'amount'), block('Discount by reason', r.discount.byReason, 'k', 'amount'), block('Discount by plan', r.discount.byPlan, 'k', 'amount'),
+  block('Discount by month', r.discount.byMonth, 'k', 'amount'), block('Discount by who gave it', r.discount.byGiver, 'k', 'amount')];
+%>
+<div class="row g-3">
+<% blocks.forEach(function (b) { %>
+  <div class="col-12 col-md-6 col-xl-4"><div class="card border-0 shadow-sm h-100"><div class="card-body"><h2 class="h6"><%= b.title %></h2>
+    <% if (!b.rows.length) { %><div class="small text-body-secondary">No data.</div><% } %>
+    <% b.rows.forEach(function (x) { %><div class="d-flex justify-content-between border-bottom py-1 small"><span><%= x.k %><%= x.count ? ' (' + x.count + ')' : '' %></span><strong><%= fmt.money(x.amount) %></strong></div><% }); %>
+  </div></div></div>
+<% }); %>
+  <div class="col-12 col-md-6 col-xl-4"><div class="card border-0 shadow-sm h-100"><div class="card-body"><h2 class="h6">Coupon usage</h2>
+    <% if (!r.discount.coupons.length) { %><div class="small text-body-secondary">No coupons used.</div><% } %>
+    <% r.discount.coupons.forEach(function (c) { %><div class="d-flex justify-content-between border-bottom py-1 small"><span><code><%= c.code %></code> <%= c.name %></span><strong><%= c.uses %> uses</strong></div><% }); %></div></div></div>
+</div>
+<%- include('../../partials/footer') %>

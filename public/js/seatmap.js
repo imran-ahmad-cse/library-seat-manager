@@ -63,6 +63,13 @@
   }
 
   /* ---------- data ---------- */
+  function showHoliday() {
+    var h = (cfg.holidays || {})[state.date]; var box = $('holidayBanner');
+    if (!h) { box.classList.add('d-none'); return; }
+    $('holidayText').textContent = h.type === 'closed' ? 'The library is closed on this day (' + h.title + '). Booking is not possible.' : 'Special hours on this day (' + h.title + '): ' + h.open + ' - ' + h.close + '.';
+    box.className = 'alert d-flex ' + (h.type === 'closed' ? 'alert-danger' : 'alert-warning');
+  }
+
   async function load(silent) {
     if (state.loading) return;
     state.loading = true;
@@ -193,7 +200,7 @@
 
   function render() {
     $('windowLabel').textContent = state.win ? state.win.label : '';
-    renderTabs(); renderSummary(); renderGrid(); renderPanel();
+    showHoliday(); renderTabs(); renderSummary(); renderGrid(); renderPanel();
   }
 
   /* ---------- events ---------- */

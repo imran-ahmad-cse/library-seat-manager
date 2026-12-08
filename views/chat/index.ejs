@@ -1,0 +1,37 @@
+<%- include('../partials/header') %>
+<script type="application/json" id="chat-config"><%- JSON.stringify(config).replace(/</g, '\\u003c') %></script>
+<% if (ban) { %><div class="alert alert-danger"><i class="bi bi-slash-circle-fill me-1"></i>You are muted until <strong><%= fmt.dt(ban.until) %></strong>. You can read messages but not send.</div><% } %>
+<% if (!config.rulesAccepted) { %>
+  <div class="row justify-content-center"><div class="col-12 col-lg-7"><div class="card border-0 shadow"><div class="card-body p-4">
+    <h1 class="h4"><i class="bi bi-shield-check text-primary me-2"></i>Chat rules</h1>
+    <ul class="mb-3"><li>Be kind. No bullying, abuse or hate.</li><li>Stay on topic: studies and library help.</li><li>Do not share phone numbers, passwords or personal photos.</li><li>No spam or advertising.</li><li>Moderators can delete messages and mute people who break these rules. You can report any message.</li></ul>
+    <form method="post" action="/chat/accept-rules"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-success btn-lg" type="submit"><i class="bi bi-check2-square me-1"></i>I agree, open chat</button></form>
+  </div></div></div></div>
+<% } else { %>
+<div class="chat-wrap <%= config.active ? 'in-room' : '' %>" id="chatWrap">
+  <div class="chat-rooms card border-0 shadow-sm"><div class="card-body p-2">
+    <div class="px-2 pt-1 small text-uppercase text-body-secondary">Rooms</div>
+    <div class="list-group list-group-flush" id="roomList"></div>
+    <div class="px-2 pt-3 small text-uppercase text-body-secondary">Direct messages</div>
+    <div class="list-group list-group-flush" id="dmList"></div>
+    <div class="p-2"><input class="form-control form-control-sm" id="userSearch" placeholder="Find a person to message" aria-label="Find a person"><div class="list-group mt-1" id="userResults"></div></div>
+  </div></div>
+  <div class="chat-pane card border-0 shadow-sm"><div class="card-body d-flex flex-column p-2 p-md-3 min-h-0" style="min-height:0">
+    <div class="d-flex align-items-center gap-2 mb-2">
+      <button class="btn btn-sm btn-outline-secondary d-lg-none" id="chatBack" type="button" aria-label="Back to rooms"><i class="bi bi-arrow-left"></i></button>
+      <div class="flex-grow-1 min-w-0"><div class="fw-semibold text-truncate" id="roomTitle">Choose a room</div><div class="small text-body-secondary"><span id="onlineCount"></span> <span id="typingNote"></span></div></div>
+      <span class="badge text-bg-secondary d-none" id="connState"><i class="bi bi-wifi-off me-1"></i>Offline mode</span>
+      <button class="btn btn-sm btn-outline-danger d-none" id="blockBtn" type="button" title="Block this person"><i class="bi bi-person-slash"></i><span class="visually-hidden">Block</span></button>
+    </div>
+    <div class="chat-log" id="chatLog" aria-live="polite"><div class="text-center text-body-secondary py-5">Pick a room on the left to start.</div></div>
+    <div id="replyBar" class="small bg-info-subtle rounded px-2 py-1 mt-2 d-none"><span id="replyText"></span> <button type="button" class="btn-close btn-sm float-end" id="replyCancel" aria-label="Cancel reply"></button></div>
+    <form id="chatForm" class="d-flex gap-2 mt-2" autocomplete="off">
+      <label class="btn btn-outline-secondary mb-0" for="chatImage" title="Send a picture"><i class="bi bi-image"></i><span class="visually-hidden">Attach picture</span></label>
+      <input type="file" id="chatImage" class="d-none" accept="image/jpeg,image/png,image/webp">
+      <textarea class="form-control" id="chatInput" rows="1" maxlength="1000" placeholder="<%= ban ? 'You are muted' : 'Type a message' %>" aria-label="Message" <%= ban ? 'disabled' : '' %>></textarea>
+      <button class="btn btn-primary" type="submit" <%= ban ? 'disabled' : '' %>><i class="bi bi-send-fill"></i><span class="visually-hidden">Send</span></button>
+    </form>
+  </div></div>
+</div>
+<% } %>
+<%- include('../partials/footer', { scripts: config.rulesAccepted ? ['/socket.io/socket.io.js', '/js/chat.js'] : [] }) %>

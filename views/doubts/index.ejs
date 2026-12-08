@@ -1,0 +1,24 @@
+<%- include('../partials/header') %>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3"><h1 class="h3 mb-0"><i class="bi bi-question-circle-fill text-primary me-2"></i>Doubts</h1>
+  <a class="btn btn-success" href="/doubts/new"><i class="bi bi-plus-circle me-1"></i>Ask a doubt</a></div>
+<div class="d-flex gap-2 overflow-auto pb-2 mb-2">
+  <% [['', 'All'], ['unanswered', 'Unanswered'], ['solved', 'Solved'], ['mine', 'My doubts']].forEach(function (t) { %>
+    <a class="btn btn-sm <%= f.filter === t[0] ? 'btn-primary' : 'btn-outline-primary' %> text-nowrap" href="?filter=<%= t[0] %>&subject=<%= encodeURIComponent(f.subject) %>&q=<%= encodeURIComponent(f.q) %>"><%= t[1] %></a>
+  <% }); %>
+</div>
+<form class="row g-2 mb-3" method="get"><input type="hidden" name="filter" value="<%= f.filter %>">
+  <div class="col-12 col-md-5"><input class="form-control" type="search" name="q" value="<%= f.q %>" placeholder="Search doubts" aria-label="Search doubts"></div>
+  <div class="col-8 col-md-4"><select class="form-select" name="subject" aria-label="Subject"><option value="">All subjects</option><% subjects.forEach(function (s) { %><option <%= f.subject === s ? 'selected' : '' %>><%= s %></option><% }); %></select></div>
+  <div class="col-4 col-md-3 d-grid"><button class="btn btn-primary" type="submit">Search</button></div></form>
+<% if (!rows.length) { %><div class="text-center py-5 text-body-secondary"><i class="bi bi-chat-square-text display-4 d-block mb-2"></i>No doubts found. Be the first to ask one.</div><% } %>
+<div class="list-group shadow-sm">
+<% rows.forEach(function (d) { %>
+  <a class="list-group-item list-group-item-action py-3" href="/doubts/<%= d.id %>">
+    <div class="d-flex justify-content-between gap-2"><div class="fw-semibold"><%= d.title %></div>
+      <div class="text-nowrap"><% if (d.accepted_answer_id) { %><span class="badge text-bg-success"><i class="bi bi-check-circle-fill me-1"></i>Solved</span><% } else if (!d.answers) { %><span class="badge text-bg-warning">Unanswered</span><% } %></div></div>
+    <div class="small text-body-secondary"><span class="badge text-bg-info"><%= d.subject %></span> <%= d.author %> · <%= fmt.dt(d.created_at) %> · <i class="bi bi-chat-left-text"></i> <%= d.answers %><% if (d.verified) { %> · <span class="text-success"><i class="bi bi-patch-check-fill"></i> verified</span><% } %></div>
+  </a>
+<% }); %>
+</div>
+<%- include('../partials/pagination') %>
+<%- include('../partials/footer') %>

@@ -1,0 +1,18 @@
+<%- include('../../partials/header') %>
+<a href="/admin/attendance" class="small text-decoration-none"><i class="bi bi-arrow-left me-1"></i>Attendance</a>
+<h1 class="h4 my-2"><%= u.name %> <span class="small text-body-secondary"><%= u.member_no || u.email %></span></h1>
+<div class="row g-3">
+  <div class="col-lg-5"><div class="card border-0 shadow-sm"><div class="card-body">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <a class="btn btn-sm btn-outline-secondary" href="?month=<%= prev %>" aria-label="Previous month"><i class="bi bi-chevron-left"></i></a>
+      <h2 class="h6 mb-0"><%= month.ym %> · <%= month.percent === null ? '-' : month.percent + '%' %> · <%= month.hours %> h · streak <%= streak %></h2>
+      <a class="btn btn-sm btn-outline-secondary" href="?month=<%= next %>" aria-label="Next month"><i class="bi bi-chevron-right"></i></a>
+    </div>
+    <%- include('../../partials/calendar') %>
+  </div></div></div>
+  <div class="col-lg-7"><div class="card border-0 shadow-sm"><div class="table-responsive"><table class="table table-striped mb-0">
+    <thead><tr><th>Date</th><th>Status</th><th>In / out</th><th>Note</th></tr></thead><tbody>
+    <% month.rows.slice().reverse().forEach(function (r) { %><tr><td><%= fmt.date(r.att_date) %></td><td><%- fmt.badge(r.status) %></td><td class="small"><%= r.in_time ? fmt.time(r.in_time) : '-' %> / <%= r.out_time ? fmt.time(r.out_time) : '-' %></td><td class="small"><%= r.note || '' %></td></tr><% }); %>
+    </tbody></table></div></div></div>
+</div>
+<%- include('../../partials/footer') %>

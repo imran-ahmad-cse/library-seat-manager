@@ -1,0 +1,52 @@
+<%- include('../../partials/header') %>
+<a href="/admin/fees/student/<%= inv.user_id %>" class="small text-decoration-none"><i class="bi bi-arrow-left me-1"></i><%= inv.student %></a>
+<h1 class="h4 my-2"><%= inv.invoice_no %> <%- fmt.badge(inv.status) %></h1>
+<div class="row g-3">
+  <div class="col-lg-6"><div class="card border-0 shadow-sm"><div class="card-body">
+    <div class="small text-body-secondary mb-2"><%= inv.student %> · <%= inv.period_label %> · due <%= fmt.date(inv.due_date) %></div>
+    <div class="d-flex justify-content-between"><span>Plan fee</span><span><%= fmt.money(inv.base_amount) %></span></div>
+    <% if (Number(inv.extra_amount) > 0) { %><div class="d-flex justify-content-between"><span>Registration / deposit</span><span><%= fmt.money(inv.extra_amount) %></span></div><% } %>
+    <% lines.filter(function (l) { return l.is_active; }).forEach(function (l) { %><div class="d-flex justify-content-between text-success"><span><i class="bi bi-tag-fill me-1"></i><%= l.name %> <span class="small text-body-secondary">(<%= l.kind %><%= l.reason ? ', ' + l.reason : '' %>)</span></span><span>- <%= fmt.money(l.amount) %></span></div><% }); %>
+    <% if (Number(inv.late_eff) > 0) { %><div class="d-flex justify-content-between text-danger"><span>Late fee</span><span><%= fmt.money(inv.late_eff) %></span></div><% } %>
+    <% if (Number(inv.adjust_total) > 0) { %><div class="d-flex justify-content-between"><span>Waiver / adjustment</span><span>- <%= fmt.money(inv.adjust_total) %></span></div><% } %>
+    <div class="d-flex justify-content-between fw-bold border-top mt-1 pt-1"><span>Total</span><span><%= fmt.money(inv.total) %></span></div>
+    <div class="d-flex justify-content-between"><span>Paid</span><span><%= fmt.money(inv.paid_amount) %></span></div>
+    <div class="d-flex justify-content-between fs-5 fw-bold"><span>Balance due</span><span class="<%= Number(inv.due) > 0 ? 'text-danger' : 'text-success' %>"><%= fmt.money(inv.due) %></span></div>
+    <% if (lines.some(function (l) { return !l.is_active; })) { %><details class="mt-2 small"><summary>Earlier discount lines (history)</summary><% lines.filter(function (l) { return !l.is_active; }).forEach(function (l) { %><div class="text-body-secondary"><%= l.name %> - <%= fmt.money(l.amount) %> (<%= fmt.dt(l.created_at) %>)</div><% }); %></details><% } %>
+  </div></div></div>
+  <div class="col-lg-6">
+    <% if (['due', 'partial', 'overdue'].includes(inv.status)) { %>
+    <div class="card border-0 shadow-sm mb-3"><div class="card-body">
+      <h2 class="h6">Record a payment (cash, bank, cheque, counter UPI)</h2>
+      <form method="post" action="/admin/fees/invoice/<%= inv.id %>/record" class="row g-2 needs-validation" novalidate>
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <div class="col-6"><label class="form-label small mb-1">Amount received</label><input class="form-control" name="amount" type="number" step="0.01" min="0.01" max="<%= inv.due %>" value="<%= inv.due %>" required></div>
+        <div class="col-6"><label class="form-label small mb-1">Method</label><select class="form-select" name="method"><option value="cash">Cash</option><option value="upi">UPI</option><option value="bank">Bank transfer</option><option value="cheque">Cheque</option></select></div>
+        <div class="col-6"><label class="form-label small mb-1">Reference (optional)</label><input class="form-control text-uppercase" name="reference" maxlength="30"></div>
+        <div class="col-6"><label class="form-label small mb-1">Coupon (optional)</label><input class="form-control text-uppercase" name="coupon" maxlength="20"></div>
+        <div class="col-12"><button class="btn btn-success" type="submit"><i class="bi bi-cash-coin me-1"></i>Record payment</button></div>
+      </form>
+    </div></div>
+    <% } %>
+    <% if (user.role === 'admin') { %>
+    <div class="card border-0 shadow-sm mb-3"><div class="card-body">
+      <h2 class="h6">Waiver or refund (admin)</h2>
+      <form method="post" action="/admin/fees/invoice/<%= inv.id %>/adjust" class="row g-2 needs-validation" novalidate>
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <div class="col-5"><select class="form-select" name="type" aria-label="Type"><option value="waiver">Waive amount due</option><option value="refund">Refund paid</option></select></div>
+        <div class="col-7"><input class="form-control" name="amount" type="number" step="0.01" min="0.01" required placeholder="Amount (INR)" aria-label="Amount"></div>
+        <div class="col-12"><input class="form-control" name="reason" required minlength="5" maxlength="255" placeholder="Reason (required)" aria-label="Reason"></div>
+        <div class="col-12"><button class="btn btn-warning" type="submit">Save adjustment</button></div>
+      </form>
+    </div></div>
+    <% } %>
+  </div>
+  <div class="col-12"><div class="card border-0 shadow-sm"><div class="table-responsive"><table class="table table-striped align-middle mb-0">
+    <thead><tr><th>Date</th><th>Method</th><th>Reference</th><th class="text-end">Amount</th><th>Status</th><th></th></tr></thead><tbody>
+    <% if (!pays.length) { %><tr><td colspan="6" class="text-center text-body-secondary py-3">No payments yet.</td></tr><% } %>
+    <% pays.forEach(function (p) { %><tr><td><%= fmt.dt(p.created_at) %></td><td><%= p.method.toUpperCase() %></td><td><code><%= p.utr || '-' %></code></td><td class="text-end"><%= fmt.money(p.amount) %></td><td><%- p.status === 'pending' ? '<span class="badge text-bg-warning">Pending</span>' : fmt.badge(p.status) %></td>
+      <td class="text-end"><a class="btn btn-outline-primary btn-sm" href="/admin/fees/payments/<%= p.id %>">Open</a> <% if (p.status === 'approved') { %><a class="btn btn-outline-secondary btn-sm" href="/fees/receipt/<%= p.id %>" target="_blank" rel="noopener">Receipt</a><% } %></td></tr><% }); %>
+    </tbody></table></div></div></div>
+  <% if (adj.length) { %><div class="col-12"><div class="card border-0 shadow-sm"><div class="card-body"><h2 class="h6">Adjustments</h2><% adj.forEach(function (a) { %><div class="small border-bottom py-1"><strong><%= a.type %></strong> <%= fmt.money(a.amount) %> by <%= a.by_name || '-' %> on <%= fmt.dt(a.created_at) %> - <%= a.reason %></div><% }); %></div></div></div><% } %>
+</div>
+<%- include('../../partials/footer') %>

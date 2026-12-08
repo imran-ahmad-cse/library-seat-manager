@@ -1,0 +1,30 @@
+<%- include('../partials/header') %>
+<% const o = locals.old || {}; %>
+<div class="row justify-content-center"><div class="col-12 col-lg-8">
+  <a href="/complaints" class="small text-decoration-none"><i class="bi bi-arrow-left me-1"></i>My complaints</a>
+  <h1 class="h4 my-2">Raise a complaint</h1>
+  <% if (errors.form) { %><div class="alert alert-danger"><i class="bi bi-x-octagon-fill me-1"></i><%= errors.form %></div><% } %>
+  <% if (similar) { %>
+    <div class="alert alert-info"><i class="bi bi-lightbulb-fill me-1"></i><strong>A similar complaint is already open:</strong> "<%= similar.title %>" (<%= similar.votes %> student<%= similar.votes == 1 ? '' : 's' %> said "me too").
+      <div class="d-flex flex-wrap gap-2 mt-2">
+        <form method="post" action="/complaints/<%= similar.id %>/vote"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-success btn-sm" type="submit"><i class="bi bi-hand-thumbs-up me-1"></i>Me too, don't create a copy</button></form>
+        <span class="small align-self-center">or submit yours anyway using the form below.</span>
+      </div></div>
+  <% } %>
+  <div class="card border-0 shadow-sm"><div class="card-body">
+    <form method="post" action="/complaints?_csrf=<%= csrfToken %>" enctype="multipart/form-data" class="needs-validation" novalidate>
+      <% if (similar) { %><input type="hidden" name="confirm_new" value="1"><% } %>
+      <div class="row g-2">
+        <div class="col-6"><label class="form-label small mb-1" for="cat">Category</label><select class="form-select" id="cat" name="category" required><% Object.keys(categories).forEach(function (k) { %><option value="<%= k %>" <%= o.category === k ? 'selected' : '' %>><%= categories[k] %></option><% }); %></select></div>
+        <div class="col-6"><label class="form-label small mb-1" for="pri">Priority</label><select class="form-select" id="pri" name="priority"><% priorities.forEach(function (p) { %><option value="<%= p %>" <%= (o.priority || 'normal') === p ? 'selected' : '' %>><%= p %></option><% }); %></select></div>
+        <div class="col-12"><label class="form-label small mb-1" for="t">Title</label><input class="form-control" id="t" name="title" required minlength="5" maxlength="150" value="<%= o.title || '' %>"></div>
+        <div class="col-12"><label class="form-label small mb-1" for="d">What is wrong?</label><textarea class="form-control" id="d" name="description" rows="4" required minlength="10" maxlength="3000"><%= o.description || '' %></textarea></div>
+        <div class="col-12 col-md-6"><label class="form-label small mb-1" for="seat">Seat (optional)</label><select class="form-select" id="seat" name="seat_id"><option value="">Not about one seat</option><% seats.forEach(function (s) { %><option value="<%= s.id %>" <%= String(o.seat_id) === String(s.id) ? 'selected' : '' %>><%= s.zone_name %> - <%= s.label %></option><% }); %></select></div>
+        <div class="col-12 col-md-6"><label class="form-label small mb-1" for="ph">Photo (optional, max 2 MB)</label><input type="file" class="form-control" id="ph" name="photo" accept="image/jpeg,image/png,image/webp"></div>
+        <div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" id="an" name="anonymous" <%= o.anonymous ? 'checked' : '' %>><label class="form-check-label" for="an">Keep my name hidden from other students <span class="text-body-secondary">(library staff can still see it)</span></label></div></div>
+      </div>
+      <button class="btn btn-danger mt-3" type="submit"><i class="bi bi-send me-1"></i>Submit complaint</button>
+    </form>
+  </div></div>
+</div></div>
+<%- include('../partials/footer') %>

@@ -1,0 +1,13 @@
+<%- include('../partials/header') %>
+<div class="row justify-content-center"><div class="col-12 col-lg-7">
+  <h1 class="h3 mb-1"><i class="bi bi-lightbulb-fill text-warning me-2"></i>Feedback and suggestions</h1>
+  <p class="text-body-secondary">Have an idea to make the library better? For a problem that needs fixing, please <a href="/complaints/new">raise a complaint</a> instead.</p>
+  <div class="card border-0 shadow-sm"><div class="card-body">
+    <form method="post" action="/feedback" class="needs-validation" novalidate><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="mb-2"><label class="form-label small mb-1" for="ft">Type</label><select class="form-select" id="ft" name="ftype"><option value="suggestion">Suggestion</option><option value="praise">Something we do well</option><option value="other">Other</option></select></div>
+      <div class="mb-3"><label class="form-label small mb-1" for="fm">Your message</label><textarea class="form-control" id="fm" name="message" rows="5" required minlength="5" maxlength="1000"></textarea></div>
+      <button class="btn btn-primary" type="submit"><i class="bi bi-send me-1"></i>Send feedback</button>
+    </form>
+  </div></div>
+</div></div>
+<%- include('../partials/footer') %>

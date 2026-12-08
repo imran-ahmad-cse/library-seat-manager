@@ -1,0 +1,13 @@
+<div class="cal mb-2" role="grid" aria-label="Attendance calendar for <%= month.ym %>">
+  <% ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].forEach(function (d) { %><div class="dow"><%= d %></div><% }); %>
+  <% for (let i = 0; i < month.firstDow; i++) { %><div class="day empty"></div><% } %>
+  <% for (let d = 1; d <= month.last; d++) { const r = month.byDay[d]; const ds = month.ym + '-' + String(d).padStart(2, '0'); %>
+    <div class="day <%= r ? r.status : '' %> <%= ds === month.today ? 'today' : '' %>" title="<%= r ? ds + ': ' + r.status : ds %>" aria-label="<%= ds %> <%= r ? r.status : 'no record' %>"><%= d %></div>
+  <% } %>
+</div>
+<div class="d-flex flex-wrap gap-2 small">
+  <span><span class="legend-dot bg-success"><i class="bi bi-check-lg"></i></span>Present</span>
+  <span><span class="legend-dot bg-warning"><i class="bi bi-clock-fill"></i></span>Late</span>
+  <span><span class="legend-dot bg-danger"><i class="bi bi-x-lg"></i></span>Absent</span>
+  <span><span class="legend-dot bg-info"><i class="bi bi-calendar2-minus-fill"></i></span>Leave</span>
+</div>

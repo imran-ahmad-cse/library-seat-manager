@@ -11,6 +11,7 @@ const { errorMap } = require('../utils/validators');
 const settingsService = require('../services/settingsService');
 const notifications = require('../services/notificationService');
 const audit = require('../services/auditService');
+const { homeFor } = require('../utils/menu');
 
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -53,7 +54,7 @@ router.post(
       if (err) return next(err);
       req.session.user = { id: user.id, name: user.name, email: user.email, role: user.role };
       const safe = typeof back === 'string' && back.startsWith('/') && !back.startsWith('//') && !back.startsWith('/api/');
-      const dest = safe ? back : (user.role === 'student' ? '/dashboard' : '/admin');
+      const dest = safe ? back : homeFor(user.role);
       audit.log({ userId: user.id, action: 'login', entity: 'user', entityId: user.id, ip: req.ip });
       return req.session.save(() => res.redirect(dest));
     });
@@ -92,6 +93,7 @@ router.post(
       "INSERT INTO users (name, email, phone, student_id, password_hash, role, status, created_at, updated_at) VALUES (?,?,?,?,?, 'student', ?, ?, ?)",
       [req.body.name.trim(), req.body.email, req.body.phone ? req.body.phone.trim() : null, req.body.student_id || null, await bcrypt.hash(req.body.password, 10), status, now, now],
     );
+    await db.query('UPDATE users SET member_no = ? WHERE id = ?', [`LIB-${String(result.insertId).padStart(5, '0')}`, result.insertId]);
     await audit.log({ userId: result.insertId, action: 'register', entity: 'user', entityId: result.insertId, ip: req.ip });
     if (status === 'pending') {
       await notifications.notifyStaff('info', 'New sign-up awaiting approval', `${req.body.name.trim()} registered and needs approval.`, '/admin/users');

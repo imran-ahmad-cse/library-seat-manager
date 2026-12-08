@@ -1,0 +1,55 @@
+<%- include('../partials/header') %>
+<% const inv = detail.inv; %>
+<a href="/fees" class="small text-decoration-none"><i class="bi bi-arrow-left me-1"></i>My fees</a>
+<h1 class="h4 my-2">Pay <%= inv.invoice_no %> <%- fmt.badge(inv.status) %></h1>
+<div class="row g-3">
+  <div class="col-lg-5"><div class="card border-0 shadow-sm"><div class="card-body">
+    <div class="small text-body-secondary mb-2"><%= inv.period_label %></div>
+    <div class="d-flex justify-content-between"><span>Fee</span><span><%= fmt.money(inv.base_amount) %></span></div>
+    <% if (Number(inv.extra_amount) > 0) { %><div class="d-flex justify-content-between"><span>Registration / deposit</span><span><%= fmt.money(inv.extra_amount) %></span></div><% } %>
+    <% pv.lines.forEach(function (l) { %><div class="d-flex justify-content-between text-success"><span><i class="bi bi-tag-fill me-1"></i><%= l.name %></span><span>- <%= fmt.money(l.amount) %></span></div><% }); %>
+    <% if (Number(pv.late) > 0) { %><div class="d-flex justify-content-between text-danger"><span>Late fee</span><span><%= fmt.money(pv.late) %></span></div><% } %>
+    <% if (Number(inv.paid_amount) > 0) { %><div class="d-flex justify-content-between"><span>Already paid</span><span>- <%= fmt.money(inv.paid_amount) %></span></div><% } %>
+    <div class="d-flex justify-content-between fs-5 fw-bold border-top mt-2 pt-2"><span>You pay</span><span><%= fmt.money(pv.payable) %></span></div>
+    <% if (Number(pv.discount) > 0) { %><div class="alert alert-success py-2 mt-2 mb-0 small"><i class="bi bi-piggy-bank-fill me-1"></i>You save <strong><%= fmt.money(pv.discount) %></strong> on this invoice.</div><% } %>
+    <% pv.earlyOffers.forEach(function (e) { %><div class="alert alert-info py-2 mt-2 mb-0 small"><i class="bi bi-clock-history me-1"></i><%= e.name %> applies if you pay by <strong><%= fmt.date(e.deadline) %></strong>.</div><% }); %>
+    <hr>
+    <form method="get" class="row g-2" action="/fees/pay/<%= inv.id %>">
+      <div class="col-8"><label class="form-label small mb-1" for="coupon">Coupon code</label><input class="form-control text-uppercase <%= couponError ? 'is-invalid' : (coupon ? 'is-valid' : '') %>" id="coupon" name="coupon" value="<%= coupon %>" maxlength="20" autocomplete="off">
+        <% if (couponError) { %><div class="invalid-feedback"><%= couponError %></div><% } else if (coupon) { %><div class="valid-feedback">Coupon applied.</div><% } %></div>
+      <div class="col-4"><label class="form-label small mb-1" for="amt">Pay now</label><input class="form-control" id="amt" name="amount" type="number" step="0.01" min="0.01" max="<%= pv.payable %>" value="<%= amount %>"></div>
+      <div class="col-12"><button class="btn btn-outline-primary btn-sm" type="submit"><i class="bi bi-arrow-repeat me-1"></i>Update amount and QR</button></div>
+    </form>
+  </div></div></div>
+
+  <div class="col-lg-7">
+  <% if (!qr) { %><div class="alert alert-success"><i class="bi bi-check-circle-fill me-1"></i>Nothing is due on this invoice.</div>
+  <% } else { %>
+    <div class="card border-0 shadow-sm mb-3"><div class="card-body text-center">
+      <h2 class="h6">1. Scan and pay <span class="text-success"><%= fmt.money(amount) %></span></h2>
+      <img src="<%= qr %>" alt="UPI QR code for <%= amount %> rupees" width="240" height="240" class="img-fluid border rounded-3 p-2 bg-white">
+      <div class="mt-2 small text-body-secondary">Pay to</div>
+      <div class="fw-semibold"><%= S.payee_name %> · <code><%= S.upi_id %></code></div>
+      <div class="d-flex flex-wrap gap-2 justify-content-center mt-2">
+        <button class="btn btn-outline-secondary btn-sm" type="button" data-copy="<%= S.upi_id %>"><i class="bi bi-clipboard me-1"></i>Copy UPI ID</button>
+        <a class="btn btn-primary btn-sm d-lg-none" href="<%= link %>"><i class="bi bi-phone me-1"></i>Open in UPI app</a>
+      </div>
+      <div class="small text-body-secondary mt-2">Payment note: <code><%= inv.invoice_no %></code></div>
+    </div></div>
+    <div class="card border-0 shadow-sm"><div class="card-body">
+      <h2 class="h6">2. Tell us about the payment</h2>
+      <form method="post" action="/fees/pay/<%= inv.id %>?_csrf=<%= csrfToken %>" enctype="multipart/form-data" class="needs-validation" novalidate>
+        <input type="hidden" name="amount" value="<%= amount %>"><input type="hidden" name="coupon" value="<%= coupon %>">
+        <div class="mb-2"><label class="form-label small mb-1" for="utr">UTR / transaction ID</label><input class="form-control text-uppercase" id="utr" name="utr" required pattern="[A-Za-z0-9]{12,22}" maxlength="22" autocomplete="off" placeholder="12 to 22 letters or numbers">
+          <div class="invalid-feedback">Enter the 12-22 character UTR from your UPI app.</div></div>
+        <div class="mb-2"><label class="form-label small mb-1" for="shot">Payment screenshot</label><input type="file" class="form-control" id="shot" name="screenshot" accept="image/jpeg,image/png,image/webp" required data-preview="#shotPreview">
+          <div class="invalid-feedback">Please attach the screenshot (JPG, PNG or WebP, max 2 MB).</div></div>
+        <img id="shotPreview" class="img-fluid rounded border mb-2 d-none" style="max-height:200px" alt="Screenshot preview">
+        <div class="alert alert-info py-2 small"><i class="bi bi-info-circle-fill me-1"></i>The library team checks every payment by hand before it is marked paid.</div>
+        <button class="btn btn-success btn-lg w-100" type="submit"><i class="bi bi-send-check me-1"></i>Submit payment</button>
+      </form>
+    </div></div>
+  <% } %>
+  </div>
+</div>
+<%- include('../partials/footer', { scripts: ['/js/fees.js'] }) %>

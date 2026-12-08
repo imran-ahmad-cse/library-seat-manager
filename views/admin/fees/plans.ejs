@@ -1,0 +1,44 @@
+<%- include('../../partials/header') %>
+<a href="/admin/fees" class="small text-decoration-none"><i class="bi bi-arrow-left me-1"></i>Fees</a>
+<h1 class="h3 my-2">Fee plans and assignment</h1>
+<div class="row g-3">
+  <div class="col-lg-6"><div class="card border-0 shadow-sm"><div class="card-body">
+    <h2 class="h6">Assign a plan to a student</h2>
+    <form method="post" action="/admin/fees/assign" class="row g-2 needs-validation" novalidate>
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="col-12"><label class="form-label small mb-1" for="aUser">Student</label><select class="form-select" id="aUser" name="user" required><option value="">Choose...</option><% students.forEach(function (s) { %><option value="<%= s.id %>"><%= s.name %> (<%= s.member_no || s.email %>)</option><% }); %></select></div>
+      <div class="col-12"><label class="form-label small mb-1" for="aPlan">Plan</label><select class="form-select" id="aPlan" name="plan_id" required><option value="">Choose...</option><% plans.filter(function (p) { return p.is_active; }).forEach(function (p) { %><option value="<%= p.id %>"><%= p.name %> - <%= fmt.money(p.amount) %> / <%= p.cycle.replace('_', ' ') %></option><% }); %></select></div>
+      <div class="col-6"><label class="form-label small mb-1" for="aStart">First due date</label><input type="date" class="form-control" id="aStart" name="start_date" value="<%= today %>" required></div>
+      <div class="col-6"><label class="form-label small mb-1" for="aCycles">Cycles paid at once</label><input type="number" class="form-control" id="aCycles" name="cycles" value="1" min="1" max="24"><div class="form-text">2+ can earn an advance-payment discount</div></div>
+      <div class="col-12"><input class="form-control" name="notes" maxlength="255" placeholder="Notes (optional)" aria-label="Notes"></div>
+      <div class="col-12"><button class="btn btn-success" type="submit"><i class="bi bi-person-plus-fill me-1"></i>Assign and create first invoice</button></div>
+    </form>
+  </div></div></div>
+  <% if (user.role === 'admin') { %>
+  <div class="col-lg-6"><div class="card border-0 shadow-sm"><div class="card-body">
+    <h2 class="h6">New fee plan</h2>
+    <form method="post" action="/admin/fees/plans" class="row g-2 needs-validation" novalidate>
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="col-7"><label class="form-label small mb-1">Name</label><input class="form-control" name="name" required maxlength="80"></div>
+      <div class="col-5"><label class="form-label small mb-1">Amount (INR)</label><input class="form-control" name="amount" type="number" step="0.01" min="1" required></div>
+      <div class="col-6"><label class="form-label small mb-1">Billing cycle</label><select class="form-select" name="cycle"><option value="monthly">Monthly</option><option value="quarterly">Quarterly</option><option value="half_yearly">Half-yearly</option><option value="yearly">Yearly</option><option value="one_time">One-time</option></select></div>
+      <div class="col-6"><label class="form-label small mb-1">Shift / seat type</label><input class="form-control" name="shift_label" maxlength="40" placeholder="e.g. Full day"></div>
+      <div class="col-6"><label class="form-label small mb-1">Registration fee</label><input class="form-control" name="registration_fee" type="number" step="0.01" min="0" value="0"></div>
+      <div class="col-6"><label class="form-label small mb-1">Security deposit</label><input class="form-control" name="deposit" type="number" step="0.01" min="0" value="0"></div>
+      <div class="col-4"><label class="form-label small mb-1">Late fee</label><select class="form-select" name="late_fee_type"><option value="flat">Flat</option><option value="per_day">Per day</option></select></div>
+      <div class="col-4"><label class="form-label small mb-1">Late amount</label><input class="form-control" name="late_fee_amount" type="number" step="0.01" min="0" value="0"></div>
+      <div class="col-4"><label class="form-label small mb-1">Grace days</label><input class="form-control" name="late_grace_days" type="number" min="0" value="3"></div>
+      <div class="col-12"><button class="btn btn-primary" type="submit">Create plan</button></div>
+    </form>
+  </div></div></div>
+  <% } %>
+  <div class="col-12"><div class="card border-0 shadow-sm"><div class="table-responsive"><table class="table table-striped align-middle mb-0">
+    <thead><tr><th>Plan</th><th>Amount</th><th>Cycle</th><th>One-time fees</th><th>Late fee</th><th>Students</th><th>Status</th><th></th></tr></thead><tbody>
+    <% if (!plans.length) { %><tr><td colspan="8" class="text-center text-body-secondary py-4">No plans yet.</td></tr><% } %>
+    <% plans.forEach(function (p) { %><tr><td><%= p.name %><div class="small text-body-secondary"><%= p.shift_label || '' %></div></td><td><%= fmt.money(p.amount) %></td><td><%= p.cycle.replace('_', ' ') %></td>
+      <td class="small">Reg <%= fmt.money(p.registration_fee) %><br>Deposit <%= fmt.money(p.deposit) %></td><td class="small"><%= fmt.money(p.late_fee_amount) %> <%= p.late_fee_type === 'per_day' ? '/ day' : 'flat' %><br>after <%= p.late_grace_days %> days</td><td><%= p.members %></td>
+      <td><%- p.is_active ? '<span class="badge text-bg-success">Active</span>' : '<span class="badge text-bg-secondary">Inactive</span>' %></td>
+      <td class="text-end"><% if (user.role === 'admin') { %><form method="post" action="/admin/fees/plans/<%= p.id %>/toggle"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-outline-secondary btn-sm" type="submit"><%= p.is_active ? 'Deactivate' : 'Activate' %></button></form><% } %></td></tr><% }); %>
+    </tbody></table></div></div></div>
+</div>
+<%- include('../../partials/footer') %>

@@ -1,0 +1,49 @@
+<%- include('../../partials/header') %>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3"><h1 class="h3 mb-0"><i class="bi bi-tags-fill text-primary me-2"></i>Discounts</h1>
+  <a class="btn btn-outline-secondary btn-sm" href="/admin/fees">Back to fees</a></div>
+<div class="alert alert-info small"><i class="bi bi-info-circle-fill me-1"></i>Stacking is <strong><%= S.discount_stacking ? 'ON (max ' + S.discount_max_pct + '% of the base)' : 'OFF (only the single best discount applies)' %></strong>. Change it in Settings. Discounts never take an invoice below zero.</div>
+<div class="row g-3">
+  <div class="col-lg-5"><div class="card border-0 shadow-sm"><div class="card-body">
+    <h2 class="h6">Create a discount</h2>
+    <form method="post" action="/admin/discounts" class="row g-2 needs-validation" novalidate>
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="col-12"><label class="form-label small mb-1" for="dName">Name</label><input class="form-control" id="dName" name="name" required minlength="3" maxlength="100"></div>
+      <div class="col-6"><label class="form-label small mb-1" for="dKind">Kind</label><select class="form-select" id="dKind" name="kind"><option value="plan">Plan discount</option><option value="advance">Advance payment (many cycles)</option><option value="early">Early payment</option><option value="coupon">Coupon code</option><option value="seasonal">Seasonal / festival</option></select></div>
+      <div class="col-6"><label class="form-label small mb-1" for="dType">Type</label><select class="form-select" id="dType" name="dtype"><option value="percent">Percent %</option><option value="flat">Flat INR</option></select></div>
+      <div class="col-6"><label class="form-label small mb-1">Value</label><input class="form-control" name="value" type="number" step="0.01" min="0.01" required></div>
+      <div class="col-6"><label class="form-label small mb-1">Max cap (INR, optional)</label><input class="form-control" name="max_cap" type="number" step="0.01" min="0"></div>
+      <div class="col-6"><label class="form-label small mb-1">Valid from</label><input type="date" class="form-control" name="valid_from"></div>
+      <div class="col-6"><label class="form-label small mb-1">Valid to</label><input type="date" class="form-control" name="valid_to"></div>
+      <div class="col-12"><label class="form-label small mb-1">Fee plan (needed for plan discounts, optional otherwise)</label><select class="form-select" name="plan_id"><option value="">Any plan</option><% plans.forEach(function (p) { %><option value="<%= p.id %>"><%= p.name %></option><% }); %></select></div>
+      <div class="col-6 d-none" data-show-if="#dKind" data-show-value="early"><label class="form-label small mb-1">Pay at least N days before due</label><input class="form-control" name="early_days" type="number" min="1" value="5"></div>
+      <div class="col-6 d-none" data-show-if="#dKind" data-show-value="advance"><label class="form-label small mb-1">Minimum cycles paid</label><input class="form-control" name="min_cycles" type="number" min="2" value="6"></div>
+      <div class="col-12 d-none" data-show-if="#dKind" data-show-value="coupon"><div class="row g-2">
+        <div class="col-6"><label class="form-label small mb-1">Code</label><input class="form-control text-uppercase" name="code" maxlength="20"></div>
+        <div class="col-6"><label class="form-label small mb-1">Minimum invoice (INR)</label><input class="form-control" name="min_amount" type="number" step="0.01" min="0" value="0"></div>
+        <div class="col-6"><label class="form-label small mb-1">Total uses (blank = unlimited)</label><input class="form-control" name="usage_limit" type="number" min="1"></div>
+        <div class="col-6"><label class="form-label small mb-1">Uses per student</label><input class="form-control" name="per_student_limit" type="number" min="1" value="1"></div>
+        <div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" id="dPublic" name="is_public"><label class="form-check-label" for="dPublic">Show this coupon to students as an offer</label></div></div>
+      </div></div>
+      <div class="col-12"><button class="btn btn-success" type="submit"><i class="bi bi-plus-circle me-1"></i>Create discount</button></div>
+    </form>
+  </div></div></div>
+  <div class="col-lg-7"><div class="card border-0 shadow-sm"><div class="table-responsive"><table class="table table-striped align-middle mb-0">
+    <thead><tr><th>Discount</th><th>Value</th><th>Status</th><th class="text-end">Actions</th></tr></thead><tbody>
+    <% if (!defs.length) { %><tr><td colspan="4" class="text-center text-body-secondary py-4">No discounts yet.</td></tr><% } %>
+    <% defs.forEach(function (d) { %><tr>
+      <td><div class="fw-semibold"><%= d.name %></div><div class="small text-body-secondary"><%= d.kind %><%= d.code ? ' · ' + d.code : '' %><%= d.plan_name ? ' · ' + d.plan_name : '' %><%= d.valid_to ? ' · till ' + fmt.date(d.valid_to) : '' %><%= d.kind === 'coupon' ? ' · used ' + d.used_count : '' %></div></td>
+      <td><%= d.dtype === 'percent' ? Number(d.value) + '%' : fmt.money(d.value) %><%= d.max_cap ? ' (max ' + fmt.money(d.max_cap) + ')' : '' %></td>
+      <td><% if (d.approval !== 'approved') { %><span class="badge text-bg-warning">Needs approval</span><% } else { %><%- fmt.badge(d.status) %><% } %></td>
+      <td class="text-end text-nowrap">
+        <% const acts = d.approval === 'pending' ? [['approve', 'success'], ['reject', 'danger']] : (d.status === 'active' ? [['pause', 'warning'], ['expire', 'secondary']] : (d.status === 'paused' ? [['resume', 'success'], ['expire', 'secondary']] : [])); %>
+        <% acts.forEach(function (a) { %><form class="d-inline" method="post" action="/admin/discounts/<%= d.id %>/<%= a[0] %>"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-outline-<%= a[1] %> btn-sm" type="submit"><%= a[0] %></button></form> <% }); %>
+      </td></tr><% }); %>
+    </tbody></table></div></div></div>
+  <div class="col-12"><div class="card border-0 shadow-sm"><div class="card-body"><h2 class="h6">Student-specific discounts</h2>
+    <% if (!sds.length) { %><div class="small text-body-secondary">None yet. Staff can add them from a student's fee page.</div><% } %>
+    <% sds.slice(0, 30).forEach(function (s) { %><div class="d-flex flex-wrap justify-content-between align-items-center border-bottom py-1 small"><span><strong><%= s.student %></strong> · <%= s.dtype === 'percent' ? Number(s.value) + '%' : fmt.money(s.value) %> · <%= s.reason %> <span class="text-body-secondary">(by <%= s.creator || '-' %>)</span></span>
+      <span><%- s.status === 'approved' ? '<span class="badge text-bg-success">Active</span>' : (s.status === 'pending' ? '<span class="badge text-bg-warning">Pending</span>' : '<span class="badge text-bg-secondary">' + s.status + '</span>') %>
+      <% if (['approved', 'pending'].includes(s.status)) { %><form class="d-inline" method="post" action="/admin/discounts/student/<%= s.id %>/revoke" data-confirm="Revoke this discount?"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-link btn-sm text-danger p-0 ms-1" type="submit">revoke</button></form><% } %></span></div><% }); %>
+  </div></div></div>
+</div>
+<%- include('../../partials/footer', { scripts: ['/js/forms.js'] }) %>

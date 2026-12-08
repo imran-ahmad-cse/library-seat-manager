@@ -1,0 +1,32 @@
+<%- include('../../partials/header') %>
+<a href="/admin/fees" class="small text-decoration-none"><i class="bi bi-arrow-left me-1"></i>Fees</a>
+<h1 class="h4 my-2"><%= u.name %> <span class="small text-body-secondary"><%= u.member_no || u.email %></span></h1>
+<div class="row g-3">
+  <div class="col-lg-5"><div class="card border-0 shadow-sm"><div class="card-body">
+    <h2 class="h6">Give a manual discount</h2>
+    <form method="post" action="/admin/discounts/assign" class="row g-2 needs-validation" novalidate>
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="user" value="<%= u.id %>"><input type="hidden" name="back" value="/admin/fees/student/<%= u.id %>">
+      <div class="col-5"><select class="form-select" name="dtype" aria-label="Type"><option value="percent">Percent %</option><option value="flat">Flat INR</option></select></div>
+      <div class="col-7"><input class="form-control" name="value" type="number" step="0.01" min="0.01" required placeholder="Value" aria-label="Value"></div>
+      <div class="col-12"><input class="form-control" name="reason" required minlength="5" maxlength="255" placeholder="Reason (scholarship, merit, referral...)" aria-label="Reason"></div>
+      <div class="col-6"><label class="form-label small mb-1">Valid from</label><input type="date" class="form-control" name="valid_from"></div>
+      <div class="col-6"><label class="form-label small mb-1">Valid to</label><input type="date" class="form-control" name="valid_to"></div>
+      <div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" id="once" name="once"><label class="form-check-label" for="once">Use for the next invoice only</label></div></div>
+      <div class="col-12"><div class="alert alert-info py-2 small mb-0"><i class="bi bi-info-circle-fill me-1"></i>Staff can give up to <%= S.staff_discount_pct %>% or INR <%= S.staff_discount_amount %>. Larger discounts need admin approval.</div></div>
+      <div class="col-12"><button class="btn btn-success" type="submit">Add discount</button></div>
+    </form>
+    <% if (sds.length) { %><hr><h3 class="h6">This student's discounts</h3>
+      <% sds.forEach(function (s) { %><div class="d-flex justify-content-between align-items-center small border-bottom py-1"><span><%= s.dtype === 'percent' ? Number(s.value) + '%' : fmt.money(s.value) %> · <%= s.reason %> <%= s.once ? '(once)' : '' %></span>
+        <span><%- s.status === 'approved' ? '<span class="badge text-bg-success">Active</span>' : (s.status === 'pending' ? '<span class="badge text-bg-warning">Needs approval</span>' : '<span class="badge text-bg-secondary">' + s.status + '</span>') %>
+        <% if (user.role === 'admin' && ['approved', 'pending'].includes(s.status)) { %><form class="d-inline" method="post" action="/admin/discounts/student/<%= s.id %>/revoke" data-confirm="Revoke this discount?"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-link btn-sm text-danger p-0 ms-1" type="submit">revoke</button></form><% } %></span></div><% }); %>
+    <% } %>
+  </div></div></div>
+  <div class="col-lg-7"><div class="card border-0 shadow-sm"><div class="card-body">
+    <h2 class="h6">Ledger</h2>
+    <div class="table-responsive"><table class="table table-sm align-middle mb-0"><thead><tr><th>Date</th><th>Entry</th><th class="text-end">Charged</th><th class="text-end">Paid</th></tr></thead><tbody>
+      <% if (!ledger.length) { %><tr><td colspan="4" class="text-center text-body-secondary py-3">No entries.</td></tr><% } %>
+      <% ledger.forEach(function (e) { %><tr><td><%= fmt.date(e.at) %></td><td><a class="text-decoration-none" href="<%= e.link %>"><%= e.kind %> <%= e.ref || '' %></a></td><td class="text-end"><%= e.debit ? fmt.money(e.debit) : '' %></td><td class="text-end text-success"><%= e.credit ? fmt.money(e.credit) : '' %></td></tr><% }); %>
+    </tbody></table></div>
+  </div></div></div>
+</div>
+<%- include('../../partials/footer') %>

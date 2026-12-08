@@ -1,0 +1,38 @@
+<%- include('../../partials/header') %>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0"><i class="bi bi-clipboard2-check-fill text-primary me-2"></i>Attendance</h1>
+  <div class="btn-group btn-group-sm"><a class="btn btn-outline-primary active" href="/admin/attendance">Today board</a><a class="btn btn-outline-primary" href="/admin/attendance/leaves">Leave requests</a><a class="btn btn-outline-primary" href="/admin/attendance/report">Monthly report</a></div>
+</div>
+<form class="row g-2 mb-3" method="get">
+  <div class="col-6 col-md-3"><input type="date" class="form-control" name="date" value="<%= date %>" aria-label="Date"></div>
+  <div class="col-6 col-md-3"><select class="form-select" name="zone" aria-label="Zone"><option value="">All students</option><% zones.forEach(function (z) { %><option value="<%= z.id %>" <%= zoneId === z.id ? 'selected' : '' %>>With booking in <%= z.name %></option><% }); %></select></div>
+  <div class="col-12 col-md-2 d-grid"><button class="btn btn-primary" type="submit">Show</button></div>
+</form>
+<div class="d-flex flex-wrap gap-2 mb-3">
+  <span class="badge text-bg-success fs-6">Present <%= counts.present %></span><span class="badge text-bg-warning fs-6">Late <%= counts.late %></span>
+  <span class="badge text-bg-danger fs-6">Absent <%= counts.absent %></span><span class="badge text-bg-info fs-6">Leave <%= counts.leave %></span><span class="badge text-bg-secondary fs-6">Not marked <%= counts.none %></span>
+</div>
+<form method="post" action="/admin/attendance/mark" class="needs-validation" novalidate>
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="date" value="<%= date %>"><input type="hidden" name="zone" value="<%= zoneId || '' %>">
+  <div class="card border-0 shadow-sm mb-3"><div class="table-responsive"><table class="table table-hover align-middle mb-0">
+    <thead class="table-dark"><tr><th>Student</th><th>Now</th><th>In / out</th><th>Set status</th></tr></thead><tbody>
+    <% if (!rows.length) { %><tr><td colspan="4" class="text-center text-body-secondary py-4">No students found.</td></tr><% } %>
+    <% rows.forEach(function (r) { %>
+      <tr>
+        <td><a class="fw-semibold text-decoration-none" href="/admin/attendance/student/<%= r.id %>"><%= r.name %></a><div class="small text-body-secondary"><%= r.member_no || r.email %></div></td>
+        <td><%- r.status ? fmt.badge(r.status) : '<span class="text-body-secondary">-</span>' %><% if (r.source === 'manual') { %> <i class="bi bi-pencil-fill text-body-secondary small" title="Marked by staff"></i><% } %></td>
+        <td class="small text-nowrap"><%= r.in_time ? fmt.time(r.in_time) : '-' %> / <%= r.out_time ? fmt.time(r.out_time) : '-' %></td>
+        <td><div class="btn-group btn-group-sm" role="group" aria-label="Status for <%= r.name %>">
+          <% [['', 'Keep', 'secondary'], ['present', 'P', 'success'], ['late', 'L', 'warning'], ['absent', 'A', 'danger'], ['leave', 'Lv', 'info']].forEach(function (o, i) { const rid = 'r' + r.id + '_' + i; %>
+            <input type="radio" class="btn-check" name="s[<%= r.id %>]" id="<%= rid %>" value="<%= o[0] %>" <%= o[0] === '' ? 'checked' : '' %>><label class="btn btn-outline-<%= o[2] %>" for="<%= rid %>" title="<%= o[0] || 'No change' %>"><%= o[1] %></label>
+          <% }); %></div></td>
+      </tr>
+    <% }); %>
+    </tbody></table></div></div>
+  <div class="card border-0 shadow-sm position-sticky" style="bottom:calc(var(--bottom-nav-h) + 8px)"><div class="card-body d-flex flex-wrap gap-2 align-items-center">
+    <button class="btn btn-outline-success" type="button" data-mark-all="present"><i class="bi bi-check-all me-1"></i>Mark all present</button>
+    <input class="form-control flex-grow-1" style="min-width:200px;max-width:380px" name="reason" required minlength="3" maxlength="255" placeholder="Reason for this change (required)" aria-label="Reason">
+    <button class="btn btn-primary" type="submit"><i class="bi bi-save me-1"></i>Save attendance</button>
+  </div></div>
+</form>
+<%- include('../../partials/footer', { scripts: ['/js/forms.js'] }) %>

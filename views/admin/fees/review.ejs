@@ -1,0 +1,44 @@
+<%- include('../../partials/header') %>
+<% const inv = detail.inv; %>
+<a href="/admin/fees" class="small text-decoration-none"><i class="bi bi-arrow-left me-1"></i>Fees</a>
+<h1 class="h4 my-2">Review payment #<%= p.id %> <%- p.status === 'pending' ? '<span class="badge text-bg-warning">Pending</span>' : fmt.badge(p.status) %></h1>
+<% if (dupes > 0) { %><div class="alert alert-danger"><i class="bi bi-exclamation-octagon-fill me-1"></i><strong>Duplicate UTR.</strong> This UTR appears on <%= dupes %> other payment(s). Check carefully before approving.</div><% } %>
+<div class="row g-3">
+  <div class="col-lg-5"><div class="card border-0 shadow-sm h-100"><div class="card-body">
+    <h2 class="h6">Screenshot</h2>
+    <% if (p.screenshot) { %><a href="/uploads/<%= p.screenshot %>" target="_blank" rel="noopener"><img class="img-fluid rounded border" src="/uploads/<%= p.screenshot %>" alt="Payment screenshot"></a><div class="small text-body-secondary mt-1">Tap the image to zoom.</div>
+    <% } else { %><div class="text-body-secondary">No screenshot (recorded by staff).</div><% } %>
+  </div></div></div>
+  <div class="col-lg-7"><div class="card border-0 shadow-sm"><div class="card-body">
+    <dl class="row mb-0 small">
+      <dt class="col-5">Student</dt><dd class="col-7"><a href="/admin/fees/student/<%= p.user_id %>"><%= p.student %></a></dd>
+      <dt class="col-5">Invoice</dt><dd class="col-7"><a href="/admin/fees/invoice/<%= inv.id %>"><%= inv.invoice_no %></a> · <%- fmt.badge(inv.status) %></dd>
+      <dt class="col-5">UTR / reference</dt><dd class="col-7"><code><%= p.utr || '-' %></code></dd>
+      <dt class="col-5">Method</dt><dd class="col-7"><%= p.method.toUpperCase() %></dd>
+      <dt class="col-5">Submitted</dt><dd class="col-7"><%= fmt.dt(p.created_at) %></dd>
+      <dt class="col-5">Coupon used</dt><dd class="col-7"><%= p.coupon_code || '-' %></dd>
+    </dl><hr>
+    <div class="row text-center g-2">
+      <div class="col-6"><div class="border rounded-3 p-2"><div class="small text-body-secondary">Student says they paid</div><div class="fs-4 fw-bold"><%= fmt.money(p.amount) %></div></div></div>
+      <div class="col-6"><div class="border rounded-3 p-2 <%= pv && pv.payable && Number(pv.payable) !== Number(p.amount) ? 'border-warning' : '' %>"><div class="small text-body-secondary">System expects (amount due)</div><div class="fs-4 fw-bold"><%= pv && pv.payable ? fmt.money(pv.payable) : fmt.money(p.expected_amount) %></div></div></div>
+    </div>
+    <% if (pv && pv.error) { %><div class="alert alert-warning mt-2 small mb-0"><i class="bi bi-exclamation-triangle-fill me-1"></i>Coupon problem: <%= pv.error %></div><% } %>
+    <% if (pv && pv.lines && pv.lines.length) { %><div class="mt-2 small"><strong>Discounts that will be applied:</strong><% pv.lines.forEach(function (l) { %><div class="d-flex justify-content-between text-success"><span><%= l.name %></span><span>- <%= fmt.money(l.amount) %></span></div><% }); %></div><% } %>
+    <% if (p.status === 'pending') { %>
+      <hr>
+      <form method="post" action="/admin/fees/payments/<%= p.id %>/approve" class="row g-2 mb-2">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <div class="col-7"><label class="form-label small mb-1" for="apAmt">Amount to accept (INR)</label><input class="form-control" id="apAmt" name="amount" type="number" step="0.01" min="0.01" value="<%= p.amount %>"></div>
+        <div class="col-5 d-flex align-items-end"><button class="btn btn-success w-100" type="submit"><i class="bi bi-check-lg me-1"></i>Approve</button></div>
+      </form>
+      <form method="post" action="/admin/fees/payments/<%= p.id %>/reject" class="row g-2 needs-validation" novalidate>
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <div class="col-7"><input class="form-control" name="reason" required minlength="3" maxlength="255" placeholder="Reason for rejecting" aria-label="Reason"></div>
+        <div class="col-5"><button class="btn btn-danger w-100" type="submit"><i class="bi bi-x-lg me-1"></i>Reject</button></div>
+      </form>
+    <% } else { %>
+      <hr><div class="small">Reviewed by <%= p.reviewer || '-' %> on <%= fmt.dt(p.reviewed_at) %>. <%= p.reject_reason ? 'Reason: ' + p.reject_reason : '' %> <% if (p.receipt_no) { %><a href="/fees/receipt/<%= p.id %>" target="_blank" rel="noopener"><%= p.receipt_no %></a><% } %></div>
+    <% } %>
+  </div></div></div>
+</div>
+<%- include('../../partials/footer') %>

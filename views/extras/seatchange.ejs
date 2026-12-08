@@ -1,0 +1,16 @@
+<%- include('../partials/header') %>
+<div class="row justify-content-center"><div class="col-12 col-lg-7">
+  <h1 class="h3 mb-3"><i class="bi bi-arrow-left-right text-primary me-2"></i>Ask for a different seat</h1>
+  <% if (!bookings.length) { %><div class="alert alert-info">You have no current or upcoming booking. <a href="/seats">Book a seat first.</a></div>
+  <% } else { %>
+  <div class="card border-0 shadow-sm mb-3"><div class="card-body">
+    <form method="post" action="/seat-change" class="needs-validation" novalidate><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="mb-2"><label class="form-label small mb-1" for="sb">Your booking</label><select class="form-select" id="sb" name="booking_id" required><% bookings.forEach(function (b) { %><option value="<%= b.id %>"><%= b.zone_name %> seat <%= b.label %> · <%= fmt.range(b.start_time, b.end_time) %></option><% }); %></select></div>
+      <div class="mb-2"><label class="form-label small mb-1" for="ss">Seat you want</label><select class="form-select" id="ss" name="to_seat_id" required><option value="">Choose...</option><% seats.forEach(function (s) { %><option value="<%= s.id %>"><%= s.zone_name %> - <%= s.label %><%= s.has_socket ? ' (socket)' : '' %><%= s.near_window ? ' (window)' : '' %></option><% }); %></select></div>
+      <div class="mb-3"><label class="form-label small mb-1" for="sr">Why?</label><input class="form-control" id="sr" name="reason" required minlength="5" maxlength="255" placeholder="e.g. Too noisy near the door"></div>
+      <button class="btn btn-primary" type="submit">Send request</button>
+    </form></div></div>
+  <% } %>
+  <% if (mine.length) { %><h2 class="h6">My requests</h2><% mine.forEach(function (r) { %><div class="d-flex justify-content-between align-items-center border-bottom py-2 small"><span><%= r.zone_name %> seat <%= r.label %> · <%= r.reason %><% if (r.review_note) { %><br><span class="text-body-secondary">Note: <%= r.review_note %></span><% } %></span><%- fmt.badge(r.status) %></div><% }); %><% } %>
+</div></div>
+<%- include('../partials/footer') %>

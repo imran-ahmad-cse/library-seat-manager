@@ -1,0 +1,16 @@
+<%- include('../../partials/header') %>
+<a href="/admin/notices" class="small text-decoration-none"><i class="bi bi-arrow-left me-1"></i>All notices</a>
+<h1 class="h4 mt-2"><%= notice.title %></h1>
+<div class="row row-cols-3 g-3 mb-3">
+  <div class="col"><div class="card border-0 shadow-sm border-start border-4 border-primary"><div class="card-body"><div class="small text-body-secondary">Audience</div><div class="fs-3 fw-bold"><%= people.length %></div></div></div></div>
+  <div class="col"><div class="card border-0 shadow-sm border-start border-4 border-success"><div class="card-body"><div class="small text-body-secondary">Read</div><div class="fs-3 fw-bold text-success"><%= readCount %></div></div></div></div>
+  <div class="col"><div class="card border-0 shadow-sm border-start border-4 border-warning"><div class="card-body"><div class="small text-body-secondary">Acknowledged</div><div class="fs-3 fw-bold"><%= notice.ack_required ? ackCount : '-' %></div></div></div></div>
+</div>
+<form method="post" action="/admin/notices/<%= notice.id %>/remind" class="mb-3"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-warning" type="submit"><i class="bi bi-bell me-1"></i>Remind people who have not read<%= notice.ack_required ? ' / acknowledged' : '' %></button></form>
+<div class="card border-0 shadow-sm"><div class="table-responsive"><table class="table table-striped align-middle mb-0">
+  <thead><tr><th>Person</th><th>Read</th><th>Acknowledged</th></tr></thead><tbody>
+  <% people.forEach(function (p) { %><tr><td><%= p.name %><div class="small text-body-secondary"><%= p.email %></div></td>
+    <td><%- p.read ? '<span class="badge text-bg-success"><i class="bi bi-check-lg me-1"></i>' + fmt.dt(p.read.read_at) + '</span>' : '<span class="badge text-bg-danger">Not read</span>' %></td>
+    <td><%- !notice.ack_required ? '-' : (p.read && p.read.acked_at ? '<span class="badge text-bg-success">Yes</span>' : '<span class="badge text-bg-warning">Pending</span>') %></td></tr><% }); %>
+  </tbody></table></div></div>
+<%- include('../../partials/footer') %>

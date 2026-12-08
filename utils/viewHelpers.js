@@ -22,6 +22,13 @@ const BADGES = {
   student: ['primary', 'Student', 'mortarboard-fill'],
   strike: ['warning', 'Strike', 'exclamation-triangle-fill'],
   ban: ['danger', 'Ban', 'slash-circle-fill'],
+  present: ['success', 'Present', 'check-circle-fill'], late: ['warning', 'Late', 'clock-fill'], absent: ['danger', 'Absent', 'x-circle-fill'], leave: ['info', 'Leave', 'calendar2-minus-fill'],
+  due: ['info', 'Due', 'hourglass-split'], paid: ['success', 'Paid', 'check-circle-fill'], partial: ['warning', 'Partly paid', 'pie-chart-fill'], overdue: ['danger', 'Overdue', 'exclamation-octagon-fill'], waived: ['secondary', 'Waived', 'slash-circle'],
+  approved: ['success', 'Approved', 'check-circle-fill'], rejected: ['danger', 'Rejected', 'x-circle-fill'], paused: ['warning', 'Paused', 'pause-circle-fill'], expired: ['secondary', 'Expired', 'clock-history'],
+  open: ['danger', 'Open', 'exclamation-circle-fill'], assigned: ['info', 'Assigned', 'person-check-fill'], in_progress: ['warning', 'In progress', 'gear-fill'], resolved: ['success', 'Resolved', 'check-circle-fill'], closed: ['secondary', 'Closed', 'lock-fill'], reopened: ['danger', 'Reopened', 'arrow-counterclockwise'],
+  urgent: ['danger', 'Urgent', 'megaphone-fill'], important: ['warning', 'Important', 'exclamation-triangle-fill'], general: ['info', 'General', 'info-circle-fill'], holiday: ['secondary', 'Holiday', 'calendar-x-fill'], exam: ['primary', 'Exam', 'journal-check'], event: ['success', 'Event', 'stars'], fee: ['warning', 'Fees', 'wallet2'],
+  high: ['warning', 'High', 'arrow-up-circle-fill'], normal: ['info', 'Normal', 'dash-circle-fill'], low: ['secondary', 'Low', 'arrow-down-circle-fill'],
+  verified: ['success', 'Verified', 'patch-check-fill'], solved: ['success', 'Solved', 'check-circle-fill'], returned: ['success', 'Returned', 'check-circle-fill'], lost: ['danger', 'Lost', 'search'], found: ['success', 'Found', 'search-heart-fill'], mentor: ['info', 'Mentor', 'patch-check-fill'],
 };
 
 function badge(status) {
@@ -33,7 +40,13 @@ const NOTIF_ICONS = {
   success: 'check-circle-fill', danger: 'x-octagon-fill', warning: 'exclamation-triangle-fill', info: 'info-circle-fill',
 };
 
+const money = (v) => `INR ${Number(v || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const nl = (t) => String(t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+  .replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer nofollow">$1</a>').replace(/\n/g, '<br>');
+
 module.exports = {
+  money,
+  nl, // escape HTML, auto-link URLs, keep line breaks (safe for <%- %>)
   badge,
   notifIcon: (t) => NOTIF_ICONS[t] || 'info-circle-fill',
   dt: (s) => (s ? D.dispDateTime(s) : '-'),

@@ -1,0 +1,32 @@
+<%- include('../../partials/header') %>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3"><h1 class="h3 mb-0"><i class="bi bi-exclamation-octagon-fill text-primary me-2"></i>Complaints</h1>
+  <a class="btn btn-outline-success btn-sm" href="/admin/export/complaints"><i class="bi bi-filetype-csv me-1"></i>Export CSV</a></div>
+<div class="row row-cols-2 row-cols-lg-4 g-3 mb-3">
+  <div class="col"><div class="card border-0 shadow-sm border-start border-4 border-danger"><div class="card-body"><div class="small text-body-secondary">Open</div><div class="fs-3 fw-bold"><%= stats.open %></div></div></div></div>
+  <div class="col"><a class="card border-0 shadow-sm border-start border-4 border-danger text-decoration-none text-body" href="?status=overdue"><div class="card-body"><div class="small text-body-secondary">Past SLA</div><div class="fs-3 fw-bold text-danger"><%= stats.overdue %></div></div></a></div>
+  <div class="col"><div class="card border-0 shadow-sm border-start border-4 border-primary"><div class="card-body"><div class="small text-body-secondary">Avg. resolution</div><div class="fs-3 fw-bold"><%= stats.avgHours === null ? '-' : stats.avgHours + ' h' %></div></div></div></div>
+  <div class="col"><div class="card border-0 shadow-sm border-start border-4 border-warning"><div class="card-body"><div class="small text-body-secondary">Avg. rating</div><div class="fs-3 fw-bold"><%= stats.avgRating === null ? '-' : stats.avgRating + ' / 5' %></div></div></div></div>
+</div>
+<% if (stats.cats.length) { const max = Math.max.apply(null, stats.cats.map(function (c) { return c.n; })); %>
+<div class="card border-0 shadow-sm mb-3"><div class="card-body"><h2 class="h6">By category</h2>
+  <% stats.cats.forEach(function (c) { %><div class="d-flex align-items-center gap-2 small mb-1"><span style="width:9rem" class="text-truncate"><%= c.name %></span><div class="progress flex-grow-1" role="progressbar" aria-label="<%= c.name %>" aria-valuenow="<%= c.n %>" aria-valuemin="0" aria-valuemax="<%= max %>"><div class="progress-bar bg-primary" style="width:<%= Math.round(c.n / max * 100) %>%"><%= c.n %></div></div></div><% }); %>
+</div></div>
+<% } %>
+<form class="row g-2 mb-3" method="get">
+  <div class="col-12 col-md-3"><input class="form-control" type="search" name="q" value="<%= f.q %>" placeholder="Search" aria-label="Search"></div>
+  <div class="col-4 col-md-2"><select class="form-select" name="status" aria-label="Status"><option value="">Any status</option><% ['open', 'assigned', 'in_progress', 'resolved', 'closed', 'reopened', 'overdue'].forEach(function (s) { %><option value="<%= s %>" <%= f.status === s ? 'selected' : '' %>><%= s.replace('_', ' ') %></option><% }); %></select></div>
+  <div class="col-4 col-md-2"><select class="form-select" name="priority" aria-label="Priority"><option value="">Any priority</option><% ['urgent', 'high', 'normal', 'low'].forEach(function (s) { %><option value="<%= s %>" <%= f.priority === s ? 'selected' : '' %>><%= s %></option><% }); %></select></div>
+  <div class="col-4 col-md-3"><select class="form-select" name="category" aria-label="Category"><option value="">Any category</option><% Object.keys(categories).forEach(function (k) { %><option value="<%= k %>" <%= f.category === k ? 'selected' : '' %>><%= categories[k] %></option><% }); %></select></div>
+  <div class="col-12 col-md-2 d-grid"><button class="btn btn-primary" type="submit">Filter</button></div>
+</form>
+<div class="card border-0 shadow-sm"><div class="table-responsive"><table class="table table-hover table-striped align-middle mb-0">
+  <thead class="table-dark"><tr><th>Complaint</th><th>Priority</th><th>Status</th><th>Assigned</th><th>Target</th></tr></thead><tbody>
+  <% if (!rows.length) { %><tr><td colspan="5" class="text-center text-body-secondary py-4">No complaints match.</td></tr><% } %>
+  <% rows.forEach(function (c) { %><tr class="<%= c.overdue ? 'table-danger' : '' %>">
+    <td><a class="fw-semibold text-decoration-none" href="/admin/complaints/<%= c.id %>"><%= c.title %></a><div class="small text-body-secondary"><%= categories[c.category] %> · <%= c.author %><%= c.anonymous ? ' (anonymous to students)' : '' %></div></td>
+    <td><%- fmt.badge(c.priority) %></td><td><%- fmt.badge(c.status) %></td><td><%= c.assignee || '-' %></td>
+    <td class="small text-nowrap"><%= fmt.dt(c.sla_due) %><% if (c.overdue) { %> <span class="badge text-bg-danger">Overdue</span><% } %></td></tr><% }); %>
+  </tbody></table></div></div>
+<div class="small text-body-secondary mt-2"><%= total %> complaint<%= total === 1 ? '' : 's' %></div>
+<%- include('../../partials/pagination') %>
+<%- include('../../partials/footer') %>

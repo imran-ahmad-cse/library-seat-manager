@@ -1,32 +1,31 @@
 <%- include('../partials/header') %>
-<h1 class="h3 mb-3"><i class="bi bi-gear text-primary me-2"></i>Settings</h1>
+<h1 class="h3 mb-3"><i class="bi bi-gear-fill text-primary me-2"></i>Settings</h1>
 <form method="post" action="/admin/settings" class="needs-validation" novalidate>
   <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <% const groups = []; FIELDS.forEach(function (f) { let g = groups.find(function (x) { return x.name === f.group; }); if (!g) { g = { name: f.group, items: [] }; groups.push(g); } g.items.push(f); }); %>
   <div class="row g-3">
-    <div class="col-lg-6"><div class="card border-0 shadow-sm h-100"><div class="card-body">
-      <h2 class="h6 mb-3">Opening hours</h2>
+  <% groups.forEach(function (g) { %>
+    <div class="col-12 col-xl-6"><div class="card border-0 shadow-sm h-100"><div class="card-body">
+      <h2 class="h6 mb-3"><%= g.name %></h2>
       <div class="row g-3">
-        <div class="col-6"><label class="form-label" for="open_time">Opens</label><input type="time" class="form-control" id="open_time" name="open_time" value="<%= S.open_time %>" required></div>
-        <div class="col-6"><label class="form-label" for="close_time">Closes</label><input type="time" class="form-control" id="close_time" name="close_time" value="<%= S.close_time %>" required></div>
-      </div>
-      <h2 class="h6 mt-4 mb-3">Access</h2>
-      <div class="form-check form-switch mb-2"><input class="form-check-input" type="checkbox" role="switch" id="allow_custom" name="allow_custom" <%= S.allow_custom ? 'checked' : '' %>><label class="form-check-label" for="allow_custom">Allow custom hourly ranges</label></div>
-      <div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="require_approval" name="require_approval" <%= S.require_approval ? 'checked' : '' %>><label class="form-check-label" for="require_approval">New sign-ups need admin approval</label></div>
-    </div></div></div>
-    <div class="col-lg-6"><div class="card border-0 shadow-sm h-100"><div class="card-body">
-      <h2 class="h6 mb-3">Booking rules</h2>
-      <div class="row g-3">
-        <div class="col-6"><label class="form-label" for="max_hours_per_day">Max hours per day</label><input type="number" class="form-control" id="max_hours_per_day" name="max_hours_per_day" value="<%= S.max_hours_per_day %>" min="1" max="16" required></div>
-        <div class="col-6"><label class="form-label" for="max_advance_days">Max advance days</label><input type="number" class="form-control" id="max_advance_days" name="max_advance_days" value="<%= S.max_advance_days %>" min="0" max="60" required></div>
-        <div class="col-6"><label class="form-label" for="grace_minutes">Grace period (min)</label><input type="number" class="form-control" id="grace_minutes" name="grace_minutes" value="<%= S.grace_minutes %>" min="1" max="120" required><div class="form-text">Seat is released after this</div></div>
-        <div class="col-6"><label class="form-label" for="checkin_early_minutes">Early check-in (min)</label><input type="number" class="form-control" id="checkin_early_minutes" name="checkin_early_minutes" value="<%= S.checkin_early_minutes %>" min="0" max="60" required></div>
-        <div class="col-6"><label class="form-label" for="strikes_before_ban">Strikes before ban</label><input type="number" class="form-control" id="strikes_before_ban" name="strikes_before_ban" value="<%= S.strikes_before_ban %>" min="1" max="20" required></div>
-        <div class="col-6"><label class="form-label" for="ban_days">Ban length (days)</label><input type="number" class="form-control" id="ban_days" name="ban_days" value="<%= S.ban_days %>" min="1" max="90" required></div>
-        <div class="col-6"><label class="form-label" for="extend_minutes">Extension length (min)</label><input type="number" class="form-control" id="extend_minutes" name="extend_minutes" value="<%= S.extend_minutes %>" min="15" max="240" required></div>
+      <% g.items.forEach(function (f) { const v = S[f.key]; %>
+        <% if (f.type === 'bool') { %>
+          <div class="col-12"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="s_<%= f.key %>" name="<%= f.key %>" <%= v ? 'checked' : '' %>><label class="form-check-label" for="s_<%= f.key %>"><%= f.label %></label></div></div>
+        <% } else if (f.type === 'select') { %>
+          <div class="col-12 col-sm-6"><label class="form-label small mb-1" for="s_<%= f.key %>"><%= f.label %></label><select class="form-select" id="s_<%= f.key %>" name="<%= f.key %>"><% f.options.forEach(function (o) { %><option value="<%= o %>" <%= v === o ? 'selected' : '' %>><%= o %></option><% }); %></select><% if (f.help) { %><div class="form-text"><%= f.help %></div><% } %></div>
+        <% } else if (f.type === 'int') { %>
+          <div class="col-6 col-md-4"><label class="form-label small mb-1" for="s_<%= f.key %>"><%= f.label %></label><input type="number" class="form-control" id="s_<%= f.key %>" name="<%= f.key %>" value="<%= v %>" min="<%= f.min %>" max="<%= f.max %>" required></div>
+        <% } else if (f.type === 'time') { %>
+          <div class="col-6"><label class="form-label small mb-1" for="s_<%= f.key %>"><%= f.label %></label><input type="time" class="form-control" id="s_<%= f.key %>" name="<%= f.key %>" value="<%= v %>" required></div>
+        <% } else { %>
+          <div class="col-12 col-md-6"><label class="form-label small mb-1" for="s_<%= f.key %>"><%= f.label %></label><input class="form-control" id="s_<%= f.key %>" name="<%= f.key %>" value="<%= v %>" maxlength="<%= f.key === 'chat_blocked_words' ? 500 : 120 %>"></div>
+        <% } %>
+      <% }); %>
       </div>
     </div></div></div>
+  <% }); %>
     <div class="col-12"><div class="card border-0 shadow-sm"><div class="card-body">
-      <div class="d-flex justify-content-between align-items-center mb-3"><h2 class="h6 mb-0">Time slots</h2><button class="btn btn-outline-primary btn-sm" type="button" id="addSlot"><i class="bi bi-plus-lg me-1"></i>Add slot</button></div>
+      <div class="d-flex justify-content-between align-items-center mb-3"><h2 class="h6 mb-0">Time slots (seat booking)</h2><button class="btn btn-outline-primary btn-sm" type="button" id="addSlot"><i class="bi bi-plus-lg me-1"></i>Add slot</button></div>
       <div id="slotRows">
         <% S.slots.forEach(function (s) { %>
         <div class="row g-2 mb-2 slot-row align-items-end">

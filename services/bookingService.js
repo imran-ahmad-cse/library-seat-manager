@@ -9,6 +9,7 @@ const settingsService = require('./settingsService');
 const penalties = require('./penaltyService');
 const notifications = require('./notificationService');
 const audit = require('./auditService');
+const attendance = require('./attendanceService');
 
 const FROM_JOINS = `FROM bookings b
   JOIN seats s ON s.id = b.seat_id
@@ -78,9 +79,18 @@ async function create({ userId, seatId, start, end, override = false, actorId = 
         throw new AppError(`You can only book up to ${S.max_advance_days} days in advance.`);
       }
       const day = D.fmtDate(st);
-      const open = D.parseDT(`${day} ${S.open_time}:00`);
-      const close = D.parseDT(`${day} ${S.close_time}:00`);
-      if (st < open || en > close) throw new AppError(`The library is open ${S.open_time} - ${S.close_time}.`);
+      const [hol] = await db.run(conn, 'SELECT * FROM holidays WHERE hdate = ?', [day]);
+      if (hol && hol.htype === 'closed') throw new AppError(`The library is closed on ${D.dispDate(day)} (${hol.title}).`, 409);
+      const openT = hol && hol.open_time ? hol.open_time : S.open_time;
+      const closeT = hol && hol.close_time ? hol.close_time : S.close_time;
+      const open = D.parseDT(`${day} ${openT}:00`);
+      const close = D.parseDT(`${day} ${closeT}:00`);
+      if (st < open || en > close) throw new AppError(`The library is open ${openT} - ${closeT} on that day.`);
+      if (S.block_booking_overdue) {
+        const cutoff = D.fmtDate(D.addMinutes(new Date(), -S.overdue_block_days * 24 * 60));
+        const od = await db.run(conn, "SELECT id FROM fee_invoices WHERE user_id = ? AND status = 'overdue' AND due_date <= ? LIMIT 1", [userId, cutoff]);
+        if (od.length) throw new AppError('You have overdue fees. Please pay them on the Fees page to book new seats.', 403);
+      }
       const ban = await penalties.getActiveBan(userId);
       if (ban) {
         throw new AppError(`Booking is suspended until ${D.dispDateTime(ban.expires_at)} because of repeated no-shows.`, 403);
@@ -222,7 +232,7 @@ async function cancel(id, actor, ip = null) {
   return getById(id);
 }
 
-async function checkIn(id, actor, ip = null) {
+async function checkIn(id, actor, ip = null, via = 'button') {
   await db.tx(async (conn) => {
     const bk = await lockBooking(conn, id);
     assertAccess(bk, actor);
@@ -231,6 +241,8 @@ async function checkIn(id, actor, ip = null) {
     const now = new Date();
     const st = D.parseDT(bk.start_time);
     if (!isStaff(actor)) {
+      if (S.qr_checkin_mode === 'required' && via === 'button') throw new AppError('Please scan your QR code or enter your booking code to check in.', 409);
+      if (S.qr_checkin_mode === 'off' && via === 'code') throw new AppError('QR/code check-in is turned off. Please use the Check in button.', 409);
       const opens = D.addMinutes(st, -S.checkin_early_minutes);
       const closes = D.addMinutes(st, S.grace_minutes);
       if (now < opens) throw new AppError(`Check-in opens at ${D.time12(opens)}.`, 409);
@@ -240,8 +252,10 @@ async function checkIn(id, actor, ip = null) {
     }
     await db.run(conn, "UPDATE bookings SET status = 'checked_in', checked_in_at = ?, updated_at = ? WHERE id = ?", [D.nowStr(), D.nowStr(), id]);
   });
-  await audit.log({ userId: actor.id, action: 'booking_checked_in', entity: 'booking', entityId: id, ip });
-  return getById(id);
+  await audit.log({ userId: actor.id, action: 'booking_checked_in', entity: 'booking', entityId: id, details: `via ${via}`, ip });
+  const done = await getById(id);
+  await attendance.onCheckIn(done);
+  return done;
 }
 
 async function checkInByCode(code, actor, ip = null) {
@@ -249,7 +263,7 @@ async function checkInByCode(code, actor, ip = null) {
   if (!/^[A-Z0-9]{6,12}$/.test(clean)) throw new AppError('Please enter a valid booking code.');
   const [row] = await db.query('SELECT id FROM bookings WHERE code = ?', [clean]);
   if (!row) throw new AppError('No booking found with that code.', 404);
-  return checkIn(row.id, actor, ip);
+  return checkIn(row.id, actor, ip, 'code');
 }
 
 async function checkOut(id, actor, ip = null) {
@@ -262,7 +276,9 @@ async function checkOut(id, actor, ip = null) {
   });
   await audit.log({ userId: actor.id, action: 'booking_checked_out', entity: 'booking', entityId: id, ip });
   await notifyWaitlist(bk.seat_id, D.nowStr(), bk.end_time);
-  return getById(id);
+  const done = await getById(id);
+  await attendance.onCheckOut(done);
+  return done;
 }
 
 /** Extend by `extend_minutes` - only when the seat's next slot is free. */
@@ -378,6 +394,7 @@ async function processOverstays() {
     const res = await db.query("UPDATE bookings SET status = 'completed', checked_out_at = ?, updated_at = ? WHERE id = ? AND status = 'checked_in'", [b.end_time, now, b.id]);
     if (!res.affectedRows) continue;
     await audit.log({ userId: null, action: 'overstay_auto_complete', entity: 'booking', entityId: b.id });
+    await attendance.onCheckOut({ id: b.id, user_id: b.user_id, start_time: b.end_time }, b.end_time);
     await notifications.notifyStaff('danger', 'Overstay alert', `${b.user_name} did not check out of ${b.zone_name} seat ${b.label} (ended ${D.dispTime(b.end_time)}).`, '/admin/bookings');
     await notifications.create(b.user_id, 'info', 'Booking ended', 'Your booking ended and was completed automatically. Please remember to check out next time.', '/my-bookings');
   }

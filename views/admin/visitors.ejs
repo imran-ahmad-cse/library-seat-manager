@@ -1,0 +1,12 @@
+<%- include('../partials/header') %>
+<div class="d-flex justify-content-between align-items-center mb-3"><h1 class="h3 mb-0"><i class="bi bi-door-open-fill text-primary me-2"></i>Visitor log</h1><a class="btn btn-outline-success btn-sm" href="/admin/export/visitors"><i class="bi bi-filetype-csv me-1"></i>CSV</a></div>
+<div class="card border-0 shadow-sm mb-3"><div class="card-body"><form method="post" action="/admin/visitors" class="row g-2 needs-validation" novalidate><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <div class="col-6 col-md-3"><input class="form-control" name="name" required minlength="2" maxlength="100" placeholder="Visitor name" aria-label="Name"></div><div class="col-6 col-md-2"><input class="form-control" name="phone" maxlength="20" placeholder="Phone" aria-label="Phone"></div>
+  <div class="col-6 col-md-3"><input class="form-control" name="purpose" required minlength="3" maxlength="150" placeholder="Purpose" aria-label="Purpose"></div><div class="col-6 col-md-2"><input class="form-control" name="whom" maxlength="100" placeholder="Visiting" aria-label="Visiting"></div>
+  <div class="col-12 col-md-2 d-grid"><button class="btn btn-success" type="submit">Sign in</button></div></form></div></div>
+<div class="card border-0 shadow-sm"><div class="table-responsive"><table class="table table-striped align-middle mb-0"><thead><tr><th>Visitor</th><th>Purpose</th><th>In</th><th>Out</th><th></th></tr></thead><tbody>
+<% if (!items.length) { %><tr><td colspan="5" class="text-center text-body-secondary py-4">No visitors yet.</td></tr><% } %>
+<% items.forEach(function (v) { %><tr><td><%= v.name %><div class="small text-body-secondary"><%= v.phone || '' %></div></td><td><%= v.purpose %><div class="small text-body-secondary"><%= v.whom || '' %></div></td><td><%= fmt.dt(v.in_time) %></td><td><%= v.out_time ? fmt.dt(v.out_time) : '-' %></td>
+  <td class="text-end"><% if (!v.out_time) { %><form method="post" action="/admin/visitors/<%= v.id %>/out"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-outline-secondary btn-sm" type="submit">Sign out</button></form><% } %></td></tr><% }); %>
+</tbody></table></div></div>
+<%- include('../partials/footer') %>

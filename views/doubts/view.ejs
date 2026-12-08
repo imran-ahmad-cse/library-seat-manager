@@ -1,0 +1,43 @@
+<%- include('../partials/header') %>
+<a href="/doubts" class="small text-decoration-none"><i class="bi bi-arrow-left me-1"></i>All doubts</a>
+<div class="card border-0 shadow-sm mt-2"><div class="card-body">
+  <div class="d-flex flex-wrap gap-1 mb-1"><span class="badge text-bg-info"><%= d.subject %></span><% if (d.accepted_answer_id) { %><span class="badge text-bg-success"><i class="bi bi-check-circle-fill me-1"></i>Solved</span><% } %><% if (d.hidden) { %><span class="badge text-bg-secondary">Hidden</span><% } %></div>
+  <h1 class="h4"><%= d.title %></h1>
+  <div class="small text-body-secondary mb-2"><%= d.author %> · <%= fmt.dt(d.created_at) %></div>
+  <div class="pre-wrap"><%= d.body %></div>
+  <% if (d.image) { %><a href="/uploads/<%= d.image %>" target="_blank" rel="noopener"><img class="img-fluid rounded border mt-2" style="max-height:300px" src="/uploads/<%= d.image %>" alt="Picture attached to the doubt"></a><% } %>
+  <% if (d.canEdit || canMod || d.user_id === user.id) { %>
+    <div class="d-flex flex-wrap gap-2 mt-3">
+      <% if (d.canEdit) { %><button class="btn btn-outline-secondary btn-sm" type="button" data-bs-toggle="collapse" data-bs-target="#editBox"><i class="bi bi-pencil me-1"></i>Edit</button><% } %>
+      <% if (d.canEdit || canMod) { %><form method="post" action="/doubts/<%= d.id %>/delete" data-confirm="Remove this doubt?"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-outline-danger btn-sm" type="submit"><i class="bi bi-trash me-1"></i><%= canMod && d.user_id !== user.id ? 'Hide' : 'Delete' %></button></form><% } %>
+    </div>
+    <% if (d.canEdit) { %><div class="collapse mt-2" id="editBox"><form method="post" action="/doubts/<%= d.id %>/edit" class="needs-validation" novalidate><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <input class="form-control mb-2" name="title" value="<%= d.title %>" required minlength="5" maxlength="150" aria-label="Title"><textarea class="form-control mb-2" name="body" rows="4" required minlength="10" maxlength="4000" aria-label="Description"><%= d.body %></textarea>
+      <button class="btn btn-primary btn-sm" type="submit">Save</button> <span class="small text-body-secondary">You can edit for <%= d.editMinutes %> minutes after posting.</span></form></div><% } %>
+  <% } %>
+</div></div>
+
+<h2 class="h5 mt-4"><%= d.answers.length %> answer<%= d.answers.length === 1 ? '' : 's' %></h2>
+<% d.answers.forEach(function (a) { const accepted = d.accepted_answer_id === a.id; %>
+  <div class="card border-0 shadow-sm mb-2 <%= accepted ? 'border border-success border-2' : '' %> <%= a.hidden ? 'opacity-50' : '' %>"><div class="card-body">
+    <div class="d-flex flex-wrap gap-1 mb-1">
+      <% if (accepted) { %><span class="badge text-bg-success"><i class="bi bi-check-circle-fill me-1"></i>Accepted</span><% } %>
+      <% if (a.verified_by) { %><span class="badge text-bg-success"><i class="bi bi-patch-check-fill me-1"></i>Verified by <%= a.verifier %></span><% } %>
+      <% if (a.author_role === 'mentor') { %><%- fmt.badge('mentor') %><% } %><% if (a.hidden) { %><span class="badge text-bg-secondary">Hidden</span><% } %>
+    </div>
+    <div class="pre-wrap"><%= a.body %></div>
+    <div class="d-flex flex-wrap align-items-center gap-2 mt-2 small">
+      <span class="text-body-secondary"><%= a.author %> · <%= fmt.dt(a.created_at) %></span>
+      <button class="btn btn-sm <%= a.voted ? 'btn-primary' : 'btn-outline-primary' %> ms-auto" type="button" data-vote="<%= a.id %>" aria-label="Upvote this answer"><i class="bi bi-hand-thumbs-up<%= a.voted ? '-fill' : '' %>"></i> <span data-vote-count><%= a.votes %></span></button>
+      <% if (d.user_id === user.id && !accepted) { %><form method="post" action="/doubts/<%= d.id %>/accept/<%= a.id %>"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-sm btn-success" type="submit"><i class="bi bi-check-lg me-1"></i>Accept</button></form><% } %>
+      <% if (canVerify) { %><form method="post" action="/doubts/answers/<%= a.id %>/verify"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-sm btn-outline-success" type="submit"><i class="bi bi-patch-check me-1"></i><%= a.verified_by ? 'Unverify' : 'Verify' %></button></form><% } %>
+      <% if (canMod) { %><form method="post" action="/doubts/answers/<%= a.id %>/hide"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-sm btn-outline-secondary" type="submit"><%= a.hidden ? 'Show' : 'Hide' %></button></form><% } %>
+    </div>
+  </div></div>
+<% }); %>
+<% if (!d.hidden) { %>
+<div class="card border-0 shadow-sm mt-3"><div class="card-body"><h2 class="h6">Your answer</h2>
+  <form method="post" action="/doubts/<%= d.id %>/answer" class="needs-validation" novalidate><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <textarea class="form-control mb-2" name="body" rows="4" required minlength="3" maxlength="4000" placeholder="Explain step by step. Be kind and clear." aria-label="Your answer"></textarea><button class="btn btn-primary" type="submit"><i class="bi bi-reply me-1"></i>Post answer</button></form></div></div>
+<% } %>
+<%- include('../partials/footer', { scripts: ['/js/doubts.js'] }) %>

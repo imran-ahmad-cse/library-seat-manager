@@ -1,0 +1,43 @@
+<%- include('../partials/header') %>
+<h1 class="h3 mb-3"><i class="bi bi-wallet2 text-primary me-2"></i>My fees</h1>
+<div class="row g-3 mb-3">
+  <div class="col-md-6"><div class="card border-0 shadow-sm h-100 border-start border-4 <%= summary.overdue ? 'border-danger' : (Number(summary.total) > 0 ? 'border-warning' : 'border-success') %>"><div class="card-body">
+    <div class="small text-body-secondary">Total due</div>
+    <div class="display-6 fw-bold <%= summary.overdue ? 'text-danger' : (Number(summary.total) > 0 ? '' : 'text-success') %>"><%= fmt.money(summary.total) %></div>
+    <% if (summary.overdue) { %><div class="alert alert-danger py-2 mt-2 mb-0 small"><i class="bi bi-exclamation-octagon-fill me-1"></i>Some invoices are overdue. Please pay soon to avoid extra late fees<%= S.block_booking_overdue ? ' and a booking block' : '' %>.</div>
+    <% } else if (Number(summary.total) === 0) { %><div class="text-success small mt-1"><i class="bi bi-check-circle-fill me-1"></i>You are all paid up.</div><% } %>
+    <% if (summary.saving) { %><div class="alert alert-success py-2 mt-2 mb-0 small"><i class="bi bi-piggy-bank-fill me-1"></i>Pay by <strong><%= fmt.date(summary.saving.deadline) %></strong> and save <strong><%= fmt.money(summary.saving.amount) %></strong> <a class="alert-link" href="/fees/pay/<%= summary.saving.invoice.id %>">Pay now</a></div><% } %>
+  </div></div></div>
+  <div class="col-md-6"><div class="card border-0 shadow-sm h-100"><div class="card-body">
+    <h2 class="h6"><i class="bi bi-tags-fill text-success me-1"></i>Offers for you</h2>
+    <% if (!offers.length) { %><div class="small text-body-secondary">No public offers right now. Early payment may still earn a discount, so check each invoice.</div><% } %>
+    <% offers.forEach(function (o) { %><div class="d-flex justify-content-between align-items-center border-bottom py-1 small"><span><%= o.name %> <%= o.dtype === 'percent' ? Number(o.value) + '% off' : fmt.money(o.value) + ' off' %><%= o.valid_to ? ' (till ' + fmt.date(o.valid_to) + ')' : '' %></span><button class="btn btn-sm btn-outline-success" type="button" data-copy="<%= o.code %>"><code><%= o.code %></code> <i class="bi bi-clipboard"></i></button></div><% }); %>
+  </div></div></div>
+</div>
+
+<h2 class="h5">Invoices</h2>
+<% if (!invoices.length) { %><div class="text-center py-4 text-body-secondary"><i class="bi bi-receipt display-5 d-block mb-2"></i>No invoices yet.</div><% } %>
+<div class="row g-3 mb-4">
+<% invoices.forEach(function (i) { %>
+  <div class="col-12 col-lg-6"><div class="card border-0 shadow-sm h-100"><div class="card-body">
+    <div class="d-flex justify-content-between align-items-start gap-2"><div><div class="fw-semibold"><%= i.invoice_no %></div><div class="small text-body-secondary"><%= i.period_label %></div></div><%- fmt.badge(i.status) %></div>
+    <div class="d-flex justify-content-between mt-2 small"><span class="text-body-secondary">Fee</span><span><%= fmt.money(i.base_amount) %></span></div>
+    <% if (Number(i.extra_amount) > 0) { %><div class="d-flex justify-content-between small"><span class="text-body-secondary">Registration / deposit</span><span><%= fmt.money(i.extra_amount) %></span></div><% } %>
+    <% if (Number(i.discount_total) > 0) { %><div class="d-flex justify-content-between small text-success"><span><i class="bi bi-tag-fill me-1"></i>You saved</span><span>- <%= fmt.money(i.discount_total) %></span></div><% } %>
+    <% if (Number(i.late_eff) > 0) { %><div class="d-flex justify-content-between small text-danger"><span>Late fee</span><span><%= fmt.money(i.late_eff) %></span></div><% } %>
+    <div class="d-flex justify-content-between fw-semibold border-top mt-1 pt-1"><span>Due <%= fmt.date(i.due_date) %></span><span><%= fmt.money(i.due) %></span></div>
+    <% if (i.pending_pay > 0) { %><div class="badge text-bg-info mt-2"><i class="bi bi-hourglass-split me-1"></i>Payment waiting for verification</div><% } %>
+    <% if (['due', 'partial', 'overdue'].includes(i.status) && i.dueP > 0) { %><a class="btn btn-success mt-2 w-100" href="/fees/pay/<%= i.id %>"><i class="bi bi-qr-code me-1"></i>Pay now</a><% } %>
+  </div></div></div>
+<% }); %>
+</div>
+
+<h2 class="h5">Payment history</h2>
+<div class="card border-0 shadow-sm"><div class="table-responsive"><table class="table table-striped align-middle mb-0">
+  <thead><tr><th>Date</th><th>Invoice</th><th>Method</th><th class="text-end">Amount</th><th>Status</th><th></th></tr></thead><tbody>
+  <% if (!payments.length) { %><tr><td colspan="6" class="text-center text-body-secondary py-4">No payments yet.</td></tr><% } %>
+  <% payments.forEach(function (p) { %><tr><td><%= fmt.date(p.created_at) %></td><td><%= p.invoice_no %></td><td><%= p.method.toUpperCase() %></td><td class="text-end"><%= fmt.money(p.amount) %></td>
+    <td><% if (p.status === 'pending') { %><span class="badge text-bg-info">Verifying</span><% } else { %><%- fmt.badge(p.status) %><% } %><% if (p.reject_reason) { %><div class="small text-danger"><%= p.reject_reason %></div><% } %></td>
+    <td class="text-end"><% if (p.status === 'approved') { %><a class="btn btn-outline-primary btn-sm" href="/fees/receipt/<%= p.id %>" target="_blank" rel="noopener"><i class="bi bi-file-earmark-pdf me-1"></i>Receipt</a><% } %></td></tr><% }); %>
+  </tbody></table></div></div>
+<%- include('../partials/footer') %>

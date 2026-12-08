@@ -138,6 +138,35 @@
     }, 30000);
   }
 
+  // Collapsible desktop sidebar (remembered)
+  try { if (localStorage.getItem('sidebar') === 'collapsed') document.body.classList.add('sidebar-collapsed'); } catch (e) { /* ignore */ }
+  var sbt = document.getElementById('sidebarToggle');
+  if (sbt) sbt.addEventListener('click', function () {
+    var c = document.body.classList.toggle('sidebar-collapsed');
+    try { localStorage.setItem('sidebar', c ? 'collapsed' : 'open'); } catch (e) { /* ignore */ }
+  });
+
+  // Mobile bottom bar: scroll the active item into view (horizontally only, never scrolls the page)
+  var bn = document.getElementById('bnScroll');
+  if (bn) {
+    var act = bn.querySelector('.active');
+    if (act) bn.scrollLeft = act.offsetLeft - (bn.clientWidth - act.clientWidth) / 2;
+  }
+
+  // Dismiss the urgent-notice banner (marks the notice as read)
+  document.querySelectorAll('[data-urgent-dismiss]').forEach(function (b) {
+    b.addEventListener('click', function () { api('POST', '/api/notices/' + b.dataset.urgentDismiss + '/read'); });
+  });
+
+  // Copy-to-clipboard buttons: <button data-copy="text">
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-copy]');
+    if (!b) return;
+    var done = function () { toast('Copied: ' + b.dataset.copy, 'success'); };
+    if (navigator.clipboard) navigator.clipboard.writeText(b.dataset.copy).then(done, function () { toast('Could not copy. Please copy it by hand.', 'warning'); });
+    else toast('Copy is not available here. Please copy it by hand.', 'warning');
+  });
+
   // Pages can ask for a periodic reload: <div data-autorefresh="30">
   var auto = document.querySelector('[data-autorefresh]');
   if (auto) { setTimeout(function () { window.location.reload(); }, (parseInt(auto.dataset.autorefresh, 10) || 30) * 1000); }

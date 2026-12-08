@@ -1,6 +1,7 @@
 'use strict';
 // Admin + staff pages. Mounted at /admin. Staff can only use: dashboard, bookings, occupancy.
 const router = require('express').Router();
+const bcrypt = require('bcryptjs');
 const db = require('../config/db');
 const D = require('../utils/dateHelpers');
 const { requireLogin } = require('../middleware/auth');
@@ -154,6 +155,21 @@ router.get('/users', ...adminOnly, wrap(async (req, res) => {
   res.render('admin/users', { title: 'Users', users, q, page, pages: Math.max(Math.ceil(n / perPage), 1), qs: new URLSearchParams({ q }).toString(), total: n });
 }));
 
+router.post('/users/create', ...adminOnly, action('/admin/users', async (req) => {
+  const b = req.body;
+  const name = String(b.name || '').trim(); const email = String(b.email || '').trim().toLowerCase();
+  if (name.length < 2 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new AppError('Enter a name and a valid email.');
+  if (!['student', 'staff', 'mentor', 'admin'].includes(b.role)) throw new AppError('Choose a role.');
+  if (String(b.password || '').length < 8) throw new AppError('The temporary password must be at least 8 characters.');
+  const now = D.nowStr();
+  try {
+    const r = await db.query("INSERT INTO users (name, email, password_hash, role, status, must_change_password, created_at, updated_at) VALUES (?,?,?,?, 'active', 1, ?, ?)", [name, email, await bcrypt.hash(b.password, 10), b.role, now, now]);
+    await db.query('UPDATE users SET member_no = ? WHERE id = ?', [`LIB-${String(r.insertId).padStart(5, '0')}`, r.insertId]);
+    await audit.log({ userId: req.session.user.id, action: 'user_created', entity: 'user', entityId: r.insertId, details: b.role, ip: req.ip });
+  } catch (e) { if (e.code === 'ER_DUP_ENTRY') throw new AppError('A user with that email already exists.', 409); throw e; }
+  return `Account created for ${name}. They must change the temporary password at first login.`;
+}));
+
 router.post('/users/:id', ...adminOnly, wrap(async (req, res) => {
   const id = intParam(req.params.id);
   const me = req.session.user;
@@ -172,7 +188,7 @@ router.post('/users/:id', ...adminOnly, wrap(async (req, res) => {
       await db.query("UPDATE users SET status = 'suspended', updated_at = ? WHERE id = ?", [D.nowStr(), id]);
       msg = `${target.name} was suspended.`;
     } else if (act === 'role') {
-      if (!['student', 'staff', 'admin'].includes(req.body.role)) throw new AppError('Invalid role.');
+      if (!['student', 'staff', 'mentor', 'admin'].includes(req.body.role)) throw new AppError('Invalid role.');
       await db.query('UPDATE users SET role = ?, updated_at = ? WHERE id = ?', [req.body.role, D.nowStr(), id]);
       msg = `${target.name} is now ${req.body.role}.`;
     } else if (act === 'reset_penalties') {
@@ -230,50 +246,44 @@ const arr = (v) => (Array.isArray(v) ? v : (v === undefined ? [] : [v]));
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 router.get('/settings', ...adminOnly, wrap(async (req, res) => {
-  res.render('admin/settings', { title: 'Settings', S: await settingsService.getSettings() });
+  res.render('admin/settings', { title: 'Settings', S: await settingsService.getSettings(), FIELDS: settingsService.FIELDS });
 }));
 
 router.post('/settings', ...adminOnly, action('/admin/settings', async (req) => {
   const b = req.body;
-  const int = (v, name, min, max) => {
-    const n = parseInt(v, 10);
-    if (!(n >= min && n <= max)) throw new AppError(`${name} must be between ${min} and ${max}.`);
-    return n;
-  };
-  if (!HHMM.test(b.open_time) || !HHMM.test(b.close_time) || b.open_time >= b.close_time) {
-    throw new AppError('Opening time must be earlier than closing time (HH:MM).');
+  const out = {};
+  for (const f of settingsService.FIELDS) {
+    const v = b[f.key];
+    if (f.type === 'bool') out[f.key] = v === 'on' || v === '1' ? '1' : '0';
+    else if (f.type === 'int') {
+      const n = parseInt(v, 10);
+      if (!(n >= f.min && n <= f.max)) throw new AppError(`${f.label} must be between ${f.min} and ${f.max}.`);
+      out[f.key] = String(n);
+    } else if (f.type === 'time') {
+      if (!HHMM.test(v || '')) throw new AppError(`${f.label} must be a time like 06:00.`);
+      out[f.key] = v;
+    } else if (f.type === 'select') {
+      if (!f.options.includes(v)) throw new AppError(`Choose a valid option for ${f.label}.`);
+      out[f.key] = v;
+    } else out[f.key] = String(v || '').trim().slice(0, f.key === 'chat_blocked_words' ? 500 : 120);
   }
+  if (out.open_time >= out.close_time) throw new AppError('Opening time must be earlier than closing time.');
   const names = arr(b.slot_name); const starts = arr(b.slot_start); const ends = arr(b.slot_end);
-  const slots = [];
-  const used = new Set();
+  const slots = []; const used = new Set();
   names.forEach((nm, i) => {
     const name = String(nm || '').trim();
-    if (!name && !starts[i] && !ends[i]) return; // empty row
+    if (!name && !starts[i] && !ends[i]) return;
     if (!name || name.length > 30) throw new AppError('Each time slot needs a name (up to 30 characters).');
     if (!HHMM.test(starts[i]) || !HHMM.test(ends[i]) || starts[i] >= ends[i]) throw new AppError(`Slot "${name}" needs a start time earlier than its end time.`);
-    if (starts[i] < b.open_time || ends[i] > b.close_time) throw new AppError(`Slot "${name}" must fall within library hours.`);
+    if (starts[i] < out.open_time || ends[i] > out.close_time) throw new AppError(`Slot "${name}" must fall within library hours.`);
     let id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || `slot-${i + 1}`;
     if (id === 'custom') id = 'custom-slot';
     while (used.has(id)) id += '-x';
     used.add(id);
     slots.push({ id, name, start: starts[i], end: ends[i] });
   });
-  if (!slots.length && !flag(b.allow_custom)) throw new AppError('Add at least one time slot or allow custom time ranges.');
-
-  await settingsService.saveSettings({
-    slots: JSON.stringify(slots),
-    allow_custom: flag(b.allow_custom) ? '1' : '0',
-    require_approval: flag(b.require_approval) ? '1' : '0',
-    open_time: b.open_time,
-    close_time: b.close_time,
-    max_hours_per_day: int(b.max_hours_per_day, 'Max hours per day', 1, 16),
-    max_advance_days: int(b.max_advance_days, 'Max advance days', 0, 60),
-    grace_minutes: int(b.grace_minutes, 'Grace period', 1, 120),
-    strikes_before_ban: int(b.strikes_before_ban, 'Strikes before ban', 1, 20),
-    ban_days: int(b.ban_days, 'Ban length', 1, 90),
-    checkin_early_minutes: int(b.checkin_early_minutes, 'Early check-in', 0, 60),
-    extend_minutes: int(b.extend_minutes, 'Extension length', 15, 240),
-  });
+  if (!slots.length && out.allow_custom !== '1') throw new AppError('Add at least one time slot or allow custom time ranges.');
+  await settingsService.saveSettings({ ...out, slots: JSON.stringify(slots) });
   await audit.log({ userId: req.session.user.id, action: 'settings_updated', entity: 'settings', ip: req.ip });
   return 'Settings saved.';
 }));

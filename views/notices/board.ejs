@@ -1,0 +1,32 @@
+<%- include('../partials/header') %>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0"><i class="bi bi-megaphone-fill text-primary me-2"></i><%= archive ? 'Notice archive' : 'Notice board' %></h1>
+  <a class="btn btn-outline-secondary btn-sm" href="/notices<%= archive ? '' : '?archive=1' %>"><i class="bi bi-<%= archive ? 'megaphone' : 'archive' %> me-1"></i><%= archive ? 'Current notices' : 'Archive' %></a>
+</div>
+<form class="row g-2 mb-3" method="get">
+  <% if (archive) { %><input type="hidden" name="archive" value="1"><% } %>
+  <div class="col-8 col-md-6"><input class="form-control" type="search" name="q" value="<%= q %>" placeholder="Search notices" aria-label="Search notices"></div>
+  <div class="col-4 col-md-3"><select class="form-select" name="type" aria-label="Notice type"><option value="">All types</option><% types.forEach(function (t) { %><option value="<%= t %>" <%= type === t ? 'selected' : '' %>><%= t %></option><% }); %></select></div>
+  <div class="col-12 col-md-3 d-grid"><button class="btn btn-primary" type="submit"><i class="bi bi-search me-1"></i>Search</button></div>
+</form>
+<% if (!items.length) { %><div class="text-center py-5 text-body-secondary"><i class="bi bi-inbox display-4 d-block mb-2"></i>No notices to show.</div><% } %>
+<div class="row g-3">
+<% items.forEach(function (n) { %>
+  <div class="col-12 col-lg-6">
+    <a href="/notices/<%= n.id %>" class="card h-100 border-0 shadow-sm text-decoration-none text-body <%= n.ntype === 'urgent' ? 'border-start border-4 border-danger' : (n.ntype === 'important' ? 'border-start border-4 border-warning' : '') %>">
+      <div class="card-body">
+        <div class="d-flex flex-wrap gap-1 align-items-center mb-1">
+          <%- fmt.badge(n.ntype) %>
+          <% if (n.pinned) { %><span class="badge text-bg-primary"><i class="bi bi-pin-angle-fill me-1"></i>Pinned</span><% } %>
+          <% if (!n.read_at && !archive) { %><span class="badge text-bg-danger">New</span><% } %>
+          <% if (n.ack_required && !n.acked_at && !archive) { %><span class="badge text-bg-warning">Please acknowledge</span><% } %>
+        </div>
+        <h2 class="h6 mb-1"><%= n.title %></h2>
+        <div class="small text-body-secondary mb-2"><%= fmt.dt(n.publish_at) %></div>
+        <div class="small text-truncate-3"><%= n.body.length > 160 ? n.body.slice(0, 160) + '...' : n.body %></div>
+      </div>
+    </a>
+  </div>
+<% }); %>
+</div>
+<%- include('../partials/footer') %>

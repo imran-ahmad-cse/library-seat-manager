@@ -1,0 +1,40 @@
+<%- include('../partials/header') %>
+<a href="/complaints" class="small text-decoration-none"><i class="bi bi-arrow-left me-1"></i>My complaints</a>
+<div class="row g-3 mt-1">
+  <div class="col-lg-7"><div class="card border-0 shadow-sm"><div class="card-body">
+    <div class="d-flex flex-wrap gap-1 mb-2"><%- fmt.badge(c.status) %><%- fmt.badge(c.priority) %><span class="badge text-bg-light border"><%= categories[c.category] %></span><% if (c.overdue) { %><span class="badge text-bg-danger"><i class="bi bi-alarm-fill me-1"></i>Past target time</span><% } %></div>
+    <h1 class="h5"><%= c.title %></h1>
+    <div class="small text-body-secondary mb-2">Raised <%= fmt.dt(c.created_at) %><%= c.seat_label ? ' · ' + c.zone_name + ' seat ' + c.seat_label : '' %> · target <%= fmt.dt(c.sla_due) %> · <%= c.votes %> "me too"</div>
+    <div class="pre-wrap"><%= c.description %></div>
+    <% if (c.photo) { %><a href="/uploads/<%= c.photo %>" target="_blank" rel="noopener"><img class="img-fluid rounded border mt-2" style="max-height:240px" src="/uploads/<%= c.photo %>" alt="Complaint photo"></a><% } %>
+  </div></div>
+  <% if (['resolved', 'closed'].includes(c.status)) { %>
+    <div class="card border-0 shadow-sm mt-3"><div class="card-body">
+      <% if (c.rating) { %><div><i class="bi bi-star-fill text-warning"></i> You rated this <%= c.rating %>/5.</div>
+      <% } else { %>
+        <h2 class="h6">How was the resolution?</h2>
+        <form method="post" action="/complaints/<%= c.id %>/rate" class="row g-2"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <div class="col-4"><select class="form-select" name="rating" aria-label="Rating"><% [5, 4, 3, 2, 1].forEach(function (r) { %><option value="<%= r %>"><%= r %> star<%= r > 1 ? 's' : '' %></option><% }); %></select></div>
+          <div class="col-8"><input class="form-control" name="comment" maxlength="255" placeholder="Comment (optional)" aria-label="Comment"></div>
+          <div class="col-12"><button class="btn btn-primary btn-sm" type="submit">Send rating</button> <span class="small text-body-secondary">A rating of 1-2 reopens the complaint.</span></div></form>
+      <% } %>
+      <% if (c.canReopen) { %><form method="post" action="/complaints/<%= c.id %>/reopen" class="mt-2" data-confirm="Reopen this complaint?"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-outline-danger btn-sm" type="submit"><i class="bi bi-arrow-counterclockwise me-1"></i>Not fixed, reopen</button></form><% } %>
+    </div></div>
+  <% } %>
+  </div>
+  <div class="col-lg-5"><div class="card border-0 shadow-sm"><div class="card-body">
+    <h2 class="h6">Timeline</h2>
+    <% if (!c.comments.length) { %><div class="small text-body-secondary">No updates yet.</div><% } %>
+    <% c.comments.forEach(function (m) { %>
+      <div class="border-bottom py-2 small <%= m.kind === 'status' ? 'text-body-secondary' : '' %>">
+        <% if (m.kind === 'status') { %><i class="bi bi-arrow-right-circle me-1"></i><%= m.body %><% } else { %><strong><%= m.name %></strong> <%- fmt.badge(m.role === 'student' ? 'student' : 'staff') %><div class="pre-wrap"><%= m.body %></div><% } %>
+        <div class="text-body-secondary"><%= fmt.dt(m.created_at) %></div>
+      </div>
+    <% }); %>
+    <% if (!['closed'].includes(c.status)) { %>
+      <form method="post" action="/complaints/<%= c.id %>/comment" class="mt-2 needs-validation" novalidate><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <textarea class="form-control mb-2" name="body" rows="2" required minlength="2" maxlength="1000" placeholder="Add a message" aria-label="Message"></textarea><button class="btn btn-primary btn-sm" type="submit">Send</button></form>
+    <% } %>
+  </div></div></div>
+</div>
+<%- include('../partials/footer') %>

@@ -1,0 +1,49 @@
+<%- include('../partials/header') %>
+<h1 class="h3 mb-3"><i class="bi bi-clipboard2-check-fill text-primary me-2"></i>My attendance</h1>
+<div class="row row-cols-2 row-cols-lg-4 g-3 mb-3">
+  <div class="col"><div class="card border-0 shadow-sm border-start border-4 <%= month.percent !== null && month.percent < S.low_attendance_pct ? 'border-danger' : 'border-success' %> h-100"><div class="card-body"><div class="small text-body-secondary">Attendance this month</div><div class="fs-3 fw-bold <%= month.percent !== null && month.percent < S.low_attendance_pct ? 'text-danger' : 'text-success' %>"><%= month.percent === null ? '-' : month.percent + '%' %></div></div></div></div>
+  <div class="col"><div class="card border-0 shadow-sm border-start border-4 border-primary h-100"><div class="card-body"><div class="small text-body-secondary">Study hours</div><div class="fs-3 fw-bold"><%= month.hours %> h</div></div></div></div>
+  <div class="col"><div class="card border-0 shadow-sm border-start border-4 border-warning h-100"><div class="card-body"><div class="small text-body-secondary">Current streak</div><div class="fs-3 fw-bold"><i class="bi bi-fire text-warning"></i> <%= streak %> day<%= streak === 1 ? '' : 's' %></div></div></div></div>
+  <div class="col"><div class="card border-0 shadow-sm border-start border-4 border-danger h-100"><div class="card-body"><div class="small text-body-secondary">Absent days</div><div class="fs-3 fw-bold"><%= month.counts.absent %></div></div></div></div>
+</div>
+<% if (month.percent !== null && month.percent < S.low_attendance_pct) { %><div class="alert alert-danger"><i class="bi bi-exclamation-octagon-fill me-1"></i>Your attendance is below <%= S.low_attendance_pct %>%. Try to check in on every booked day.</div><% } %>
+<div class="row g-3">
+  <div class="col-lg-6"><div class="card border-0 shadow-sm h-100"><div class="card-body">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <a class="btn btn-sm btn-outline-secondary" href="?month=<%= prev %>" aria-label="Previous month"><i class="bi bi-chevron-left"></i></a>
+      <h2 class="h6 mb-0"><%= new Date(month.y, month.mo - 1, 1).toLocaleString('en-US', { month: 'long', year: 'numeric' }) %></h2>
+      <a class="btn btn-sm btn-outline-secondary" href="?month=<%= next %>" aria-label="Next month"><i class="bi bi-chevron-right"></i></a>
+    </div>
+    <%- include('../partials/calendar') %>
+  </div></div></div>
+  <div class="col-lg-6"><div class="card border-0 shadow-sm h-100"><div class="card-body">
+    <h2 class="h6">Ask for leave</h2>
+    <form method="post" action="/attendance/leave?_csrf=<%= csrfToken %>" enctype="multipart/form-data" class="needs-validation" novalidate>
+      <div class="row g-2">
+        <div class="col-6"><label class="form-label small mb-1" for="lFrom">From</label><input type="date" class="form-control" id="lFrom" name="from_date" min="<%= today %>" required></div>
+        <div class="col-6"><label class="form-label small mb-1" for="lTo">To</label><input type="date" class="form-control" id="lTo" name="to_date" min="<%= today %>" required></div>
+        <div class="col-12"><label class="form-label small mb-1" for="lReason">Reason</label><textarea class="form-control" id="lReason" name="reason" rows="2" required minlength="5" maxlength="500"></textarea></div>
+        <div class="col-12"><label class="form-label small mb-1" for="lFile">Proof (optional, JPG/PNG/PDF)</label><input type="file" class="form-control" id="lFile" name="attachment" accept=".jpg,.jpeg,.png,.webp,.pdf"></div>
+      </div>
+      <button class="btn btn-primary mt-2" type="submit"><i class="bi bi-send me-1"></i>Send request</button>
+    </form>
+    <% if (leaves.length) { %><hr><h3 class="h6">My leave requests</h3>
+      <% leaves.slice(0, 5).forEach(function (l) { %><div class="d-flex justify-content-between align-items-center small border-bottom py-1"><span><%= fmt.date(l.from_date) %> - <%= fmt.date(l.to_date) %></span><%- fmt.badge(l.status) %></div><% }); %>
+    <% } %>
+  </div></div></div>
+  <div class="col-12"><div class="card border-0 shadow-sm"><div class="card-body">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+      <h2 class="h6 mb-0"><i class="bi bi-trophy-fill text-warning me-1"></i>Study-hours leaderboard (this month, opt-in)</h2>
+      <form method="post" action="/attendance/leaderboard"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="opt" value="<%= optIn ? 0 : 1 %>">
+        <button class="btn btn-sm <%= optIn ? 'btn-outline-secondary' : 'btn-outline-primary' %>" type="submit"><%= optIn ? 'Leave leaderboard' : 'Show me on the leaderboard' %></button></form>
+    </div>
+    <% if (!board.length) { %><div class="text-body-secondary small">Nobody has joined yet.</div><% } %>
+    <% board.forEach(function (b, i) { %><div class="d-flex justify-content-between border-bottom py-1"><span><strong><%= i + 1 %>.</strong> <%= b.name %></span><span><%= b.hours %> h</span></div><% }); %>
+  </div></div></div>
+  <div class="col-12"><div class="card border-0 shadow-sm"><div class="table-responsive"><table class="table table-striped align-middle mb-0">
+    <thead><tr><th>Date</th><th>Status</th><th>In</th><th>Out</th><th class="text-end">Hours</th></tr></thead><tbody>
+    <% if (!month.rows.length) { %><tr><td colspan="5" class="text-center text-body-secondary py-4">No attendance records this month.</td></tr><% } %>
+    <% month.rows.slice().reverse().forEach(function (r) { %><tr><td><%= fmt.date(r.att_date) %></td><td><%- fmt.badge(r.status) %></td><td><%= r.in_time ? fmt.time(r.in_time) : '-' %></td><td><%= r.out_time ? fmt.time(r.out_time) : '-' %></td><td class="text-end"><%= (r.minutes / 60).toFixed(1) %></td></tr><% }); %>
+    </tbody></table></div></div></div>
+</div>
+<%- include('../partials/footer') %>

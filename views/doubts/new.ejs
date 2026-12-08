@@ -1,0 +1,17 @@
+<%- include('../partials/header') %>
+<% const o = locals.old || {}; %>
+<div class="row justify-content-center"><div class="col-12 col-lg-8">
+  <a href="/doubts" class="small text-decoration-none"><i class="bi bi-arrow-left me-1"></i>All doubts</a>
+  <h1 class="h4 my-2">Ask a doubt</h1>
+  <% if (errors.form) { %><div class="alert alert-danger"><i class="bi bi-x-octagon-fill me-1"></i><%= errors.form %></div><% } %>
+  <div class="card border-0 shadow-sm"><div class="card-body">
+    <form method="post" action="/doubts?_csrf=<%= csrfToken %>" enctype="multipart/form-data" class="needs-validation" novalidate>
+      <div class="mb-2"><label class="form-label small mb-1" for="dt">Title</label><input class="form-control" id="dt" name="title" required minlength="5" maxlength="150" value="<%= o.title || '' %>" placeholder="e.g. How do I find the area under a curve?"></div>
+      <div class="mb-2"><label class="form-label small mb-1" for="ds">Subject</label><select class="form-select" id="ds" name="subject"><% subjects.forEach(function (s) { %><option <%= o.subject === s ? 'selected' : '' %>><%= s %></option><% }); %></select></div>
+      <div class="mb-2"><label class="form-label small mb-1" for="db">Describe your doubt</label><textarea class="form-control" id="db" name="body" rows="6" required minlength="10" maxlength="4000"><%= o.body || '' %></textarea></div>
+      <div class="mb-3"><label class="form-label small mb-1" for="di">Picture (optional, max 2 MB)</label><input type="file" class="form-control" id="di" name="image" accept="image/jpeg,image/png,image/webp"></div>
+      <button class="btn btn-success" type="submit"><i class="bi bi-send me-1"></i>Post doubt</button>
+    </form>
+  </div></div>
+</div></div>
+<%- include('../partials/footer') %>

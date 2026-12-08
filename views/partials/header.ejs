@@ -12,7 +12,46 @@
   <link href="/css/custom.css" rel="stylesheet">
   <script src="/js/theme.js"></script>
 </head>
-<body class="d-flex flex-column min-vh-100 <%= locals.user && user.role === 'student' ? 'has-bottom-nav' : '' %>">
-<%- include('navbar') %>
-<main class="container py-3 py-md-4 flex-grow-1">
+<body class="<%= locals.user ? 'has-shell has-bottom-nav' : '' %>">
+<% const u = locals.user; %>
+<header class="topbar navbar navbar-dark bg-primary sticky-top shadow-sm px-2 px-lg-3">
+  <div class="d-flex align-items-center gap-1 min-w-0">
+    <% if (u) { %><button class="btn btn-sm btn-outline-light border-0 d-none d-lg-inline-flex" id="sidebarToggle" type="button" aria-label="Collapse or expand the menu"><i class="bi bi-list fs-5" aria-hidden="true"></i></button><% } %>
+    <a class="navbar-brand fw-semibold text-truncate mb-0" href="/"><i class="bi bi-book-half me-2" aria-hidden="true"></i><%= libraryName %></a>
+  </div>
+  <div class="d-flex align-items-center gap-1">
+    <button class="btn btn-sm btn-outline-light border-0" id="themeToggle" type="button" aria-label="Toggle dark mode"><i class="bi bi-moon-stars-fill" aria-hidden="true"></i></button>
+    <% if (u) { %>
+      <a class="btn btn-sm btn-outline-light border-0 position-relative" href="/notifications" aria-label="Notifications">
+        <i class="bi bi-bell-fill" aria-hidden="true"></i>
+        <span id="notifBadge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger <%= unread ? '' : 'd-none' %>"><%= unread > 99 ? '99+' : unread %></span>
+      </a>
+      <div class="dropdown">
+        <button class="btn btn-sm btn-outline-light border-0 dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Account menu">
+          <i class="bi bi-person-circle" aria-hidden="true"></i><span class="d-none d-md-inline ms-1"><%= u.name %></span>
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end shadow">
+          <li><span class="dropdown-item-text small text-body-secondary"><%= u.email %><br><%- fmt.badge(u.role) %></span></li>
+          <li><hr class="dropdown-divider"></li>
+          <li><a class="dropdown-item" href="/profile"><i class="bi bi-person me-2" aria-hidden="true"></i>My profile</a></li>
+          <li><form method="post" action="/logout"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="dropdown-item text-danger" type="submit"><i class="bi bi-box-arrow-right me-2" aria-hidden="true"></i>Log out</button></form></li>
+        </ul>
+      </div>
+    <% } else { %>
+      <a class="btn btn-sm btn-light" href="/login">Log in</a>
+      <a class="btn btn-sm btn-outline-light d-none d-sm-inline-block" href="/register">Register</a>
+    <% } %>
+  </div>
+</header>
+<div class="app-shell">
+<% if (u) { %><%- include('sidebar') %><% } %>
+<main class="app-main">
+<div class="app-content">
+<% if (locals.urgent) { %>
+  <div class="alert alert-danger d-flex align-items-start gap-2 shadow-sm" role="alert" id="urgentBanner">
+    <i class="bi bi-megaphone-fill fs-5" aria-hidden="true"></i>
+    <div class="flex-grow-1"><strong>Urgent notice:</strong> <%= urgent.title %> <a class="alert-link ms-1" href="/notices/<%= urgent.id %>">Read now</a></div>
+    <button type="button" class="btn-close" data-urgent-dismiss="<%= urgent.id %>" aria-label="Dismiss"></button>
+  </div>
+<% } %>
 <%- include('alerts') %>

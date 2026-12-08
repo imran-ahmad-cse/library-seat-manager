@@ -11,6 +11,12 @@
   <div class="col"><div class="card stat-card border-0 shadow-sm border-start border-4 border-info h-100"><div class="card-body"><div class="small text-body-secondary"><i class="bi bi-calendar-check text-info me-1"></i>Today's bookings</div><div class="fs-2 fw-bold" id="stat-today"><%= stats.cards.todayBookings %></div></div></div></div>
   <div class="col col-12 col-lg"><div class="card stat-card border-0 shadow-sm border-start border-4 border-warning h-100"><div class="card-body"><div class="small text-body-secondary"><i class="bi bi-person-x text-warning me-1"></i>No-shows today</div><div class="fs-2 fw-bold" id="stat-noshow"><%= stats.cards.noShowsToday %></div></div></div></div>
 </div>
+<div class="row row-cols-2 row-cols-lg-4 g-3 mb-4">
+  <div class="col"><a class="card stat-card border-0 shadow-sm text-decoration-none text-body h-100" href="/admin/fees"><div class="card-body"><div class="small text-body-secondary"><i class="bi bi-wallet2 text-warning me-1"></i>Payments to verify</div><div class="fs-3 fw-bold"><%= badges.payments || 0 %></div></div></a></div>
+  <div class="col"><a class="card stat-card border-0 shadow-sm text-decoration-none text-body h-100" href="/admin/complaints"><div class="card-body"><div class="small text-body-secondary"><i class="bi bi-exclamation-octagon-fill text-danger me-1"></i>Open complaints</div><div class="fs-3 fw-bold"><%= badges.complaints || 0 %></div></div></a></div>
+  <div class="col"><a class="card stat-card border-0 shadow-sm text-decoration-none text-body h-100" href="/admin/attendance/leaves"><div class="card-body"><div class="small text-body-secondary"><i class="bi bi-calendar2-minus-fill text-info me-1"></i>Leave requests</div><div class="fs-3 fw-bold"><%= badges.leaves || 0 %></div></div></a></div>
+  <div class="col"><a class="card stat-card border-0 shadow-sm text-decoration-none text-body h-100" href="/admin/seat-changes"><div class="card-body"><div class="small text-body-secondary"><i class="bi bi-arrow-left-right text-primary me-1"></i>Seat requests</div><div class="fs-3 fw-bold"><%= badges.seatchanges || 0 %></div></div></a></div>
+</div>
 <div class="row g-3">
   <div class="col-lg-8"><div class="card border-0 shadow-sm"><div class="card-body">
     <h2 class="h6">Hourly occupancy today</h2>

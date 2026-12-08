@@ -1,0 +1,13 @@
+<%- include('../partials/header') %>
+<h1 class="h3 mb-3"><i class="bi bi-arrow-left-right text-primary me-2"></i>Seat change requests</h1>
+<% if (!list.length) { %><div class="text-center py-5 text-body-secondary"><i class="bi bi-inbox display-4 d-block mb-2"></i>No requests.</div><% } %>
+<div class="row g-3"><% list.forEach(function (r) { %><div class="col-12 col-lg-6"><div class="card border-0 shadow-sm h-100"><div class="card-body">
+  <div class="d-flex justify-content-between"><strong><%= r.name %></strong><%- fmt.badge(r.status) %></div>
+  <div class="small my-1"><%= r.from_zone %> <strong><%= r.from_label %></strong> <i class="bi bi-arrow-right"></i> <%= r.to_zone %> <strong><%= r.to_label %></strong><br><span class="text-body-secondary"><%= fmt.range(r.start_time, r.end_time) %></span></div>
+  <div class="small pre-wrap mb-2"><%= r.reason %></div>
+  <% if (r.status === 'pending') { %><form method="post" action="/admin/seat-changes/<%= r.id %>" class="d-flex flex-wrap gap-2"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <input class="form-control form-control-sm flex-grow-1" name="note" maxlength="255" placeholder="Note (needed to decline)" aria-label="Note">
+    <button class="btn btn-success btn-sm" name="decision" value="approve" type="submit">Approve</button><button class="btn btn-danger btn-sm" name="decision" value="reject" type="submit">Decline</button></form>
+  <% } else if (r.review_note) { %><div class="small text-body-secondary">Note: <%= r.review_note %></div><% } %>
+</div></div></div><% }); %></div>
+<%- include('../partials/footer') %>

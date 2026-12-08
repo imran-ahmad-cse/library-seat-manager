@@ -1,0 +1,36 @@
+<%- include('../../partials/header') %>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0"><i class="bi bi-wallet2 text-primary me-2"></i>Fees</h1>
+  <div class="btn-group btn-group-sm"><a class="btn btn-outline-primary active" href="/admin/fees">Overview</a><a class="btn btn-outline-primary" href="/admin/fees/plans">Plans &amp; assign</a>
+    <% if (user.role === 'admin') { %><a class="btn btn-outline-primary" href="/admin/discounts">Discounts</a><a class="btn btn-outline-primary" href="/admin/fees/report">Reports</a><% } %></div>
+</div>
+<div class="row row-cols-2 g-3 mb-3">
+  <div class="col"><div class="card border-0 shadow-sm border-start border-4 border-warning"><div class="card-body"><div class="small text-body-secondary">Waiting for verification</div><div class="fs-3 fw-bold"><%= pending.length %></div></div></div></div>
+  <div class="col"><div class="card border-0 shadow-sm border-start border-4 border-danger"><div class="card-body"><div class="small text-body-secondary">Total outstanding</div><div class="fs-3 fw-bold text-danger"><%= fmt.money(totalDue) %></div></div></div></div>
+</div>
+
+<h2 class="h5">Payments to verify</h2>
+<% if (!pending.length) { %><div class="alert alert-success"><i class="bi bi-check-circle-fill me-1"></i>No payments waiting.</div><% } %>
+<div class="row g-3 mb-4">
+<% pending.forEach(function (p) { const waitMin = Math.round((new Date(now.replace(' ', 'T')) - new Date(p.created_at.replace(' ', 'T'))) / 60000); %>
+  <div class="col-12 col-lg-6"><a href="/admin/fees/payments/<%= p.id %>" class="card border-0 shadow-sm text-decoration-none text-body <%= waitMin > 60 ? 'border-start border-4 border-danger' : '' %>"><div class="card-body d-flex justify-content-between align-items-center">
+    <div><div class="fw-semibold"><%= p.student %></div><div class="small text-body-secondary"><%= p.invoice_no %> · UTR <%= p.utr || '-' %></div><div class="small <%= waitMin > 60 ? 'text-danger' : 'text-body-secondary' %>">Waiting <%= waitMin >= 60 ? Math.floor(waitMin / 60) + ' h ' : '' %><%= waitMin % 60 %> min</div></div>
+    <div class="text-end"><div class="fs-5 fw-bold"><%= fmt.money(p.amount) %></div><span class="badge text-bg-primary">Review <i class="bi bi-chevron-right"></i></span></div>
+  </div></a></div>
+<% }); %>
+</div>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2"><h2 class="h5 mb-0">Dues and defaulters</h2>
+  <a class="btn btn-outline-success btn-sm" href="/admin/export/dues"><i class="bi bi-filetype-csv me-1"></i>Export CSV</a></div>
+<form class="row g-2 mb-2" method="get">
+  <div class="col-8 col-md-5"><input class="form-control" type="search" name="q" value="<%= q %>" placeholder="Search student or invoice" aria-label="Search"></div>
+  <div class="col-4 col-md-3"><select class="form-select" name="status" aria-label="Status"><option value="">All</option><% ['due', 'partial', 'overdue'].forEach(function (s) { %><option value="<%= s %>" <%= status === s ? 'selected' : '' %>><%= s %></option><% }); %></select></div>
+  <div class="col-12 col-md-2 d-grid"><button class="btn btn-primary" type="submit">Filter</button></div>
+</form>
+<div class="card border-0 shadow-sm"><div class="table-responsive"><table class="table table-hover table-striped align-middle mb-0">
+  <thead class="table-dark"><tr><th>Student</th><th>Invoice</th><th>Due date</th><th>Status</th><th class="text-end">Amount due</th><th></th></tr></thead><tbody>
+  <% if (!dues.length) { %><tr><td colspan="6" class="text-center text-body-secondary py-4">No outstanding invoices.</td></tr><% } %>
+  <% dues.forEach(function (d) { %><tr><td><a class="text-decoration-none fw-semibold" href="/admin/fees/student/<%= d.user_id %>"><%= d.student %></a><div class="small text-body-secondary"><%= d.email %></div></td><td><%= d.invoice_no %></td><td><%= fmt.date(d.due_date) %></td><td><%- fmt.badge(d.status) %></td><td class="text-end fw-semibold"><%= fmt.money(d.due) %></td>
+    <td class="text-end"><a class="btn btn-outline-primary btn-sm" href="/admin/fees/invoice/<%= d.id %>">Open</a></td></tr><% }); %>
+  </tbody></table></div></div>
+<%- include('../../partials/footer') %>

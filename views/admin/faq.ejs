@@ -1,0 +1,15 @@
+<%- include('../partials/header') %>
+<a href="/faq" class="small text-decoration-none"><i class="bi bi-arrow-left me-1"></i>View page</a>
+<h1 class="h3 my-2">Edit rules and FAQ</h1>
+<div class="card border-0 shadow-sm mb-3"><div class="card-body"><h2 class="h6">Add an entry</h2>
+  <form method="post" action="/admin/faq" class="row g-2 needs-validation" novalidate><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="col-10"><input class="form-control" name="question" required minlength="5" maxlength="250" placeholder="Question or rule title" aria-label="Question"></div><div class="col-2"><input class="form-control" type="number" name="sort_order" value="0" aria-label="Order"></div>
+    <div class="col-12"><textarea class="form-control" name="answer" rows="3" required maxlength="4000" placeholder="Answer or details" aria-label="Answer"></textarea></div>
+    <div class="col-12"><button class="btn btn-success" type="submit">Add</button></div></form></div></div>
+<% items.forEach(function (f) { %><div class="card border-0 shadow-sm mb-2"><div class="card-body">
+  <form method="post" action="/admin/faq" class="row g-2"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="id" value="<%= f.id %>">
+    <div class="col-10"><input class="form-control" name="question" value="<%= f.question %>" maxlength="250" aria-label="Question"></div><div class="col-2"><input class="form-control" type="number" name="sort_order" value="<%= f.sort_order %>" aria-label="Order"></div>
+    <div class="col-12"><textarea class="form-control" name="answer" rows="3" maxlength="4000" aria-label="Answer"><%= f.answer %></textarea></div>
+    <div class="col-12 d-flex gap-2"><button class="btn btn-primary btn-sm" type="submit">Save</button>
+      <button class="btn btn-outline-danger btn-sm" type="submit" formaction="/admin/faq/<%= f.id %>/delete" formnovalidate>Delete</button></div></form></div></div><% }); %>
+<%- include('../partials/footer') %>

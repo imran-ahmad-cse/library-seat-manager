@@ -1,0 +1,71 @@
+<%- include('../../partials/header') %>
+<h1 class="h3 mb-3"><i class="bi bi-megaphone-fill text-primary me-2"></i>Notices and holidays</h1>
+<div class="row g-3">
+  <div class="col-lg-6"><div class="card border-0 shadow-sm"><div class="card-body">
+    <h2 class="h6 mb-3">Publish a notice</h2>
+    <form method="post" action="/admin/notices?_csrf=<%= csrfToken %>" enctype="multipart/form-data" class="needs-validation" novalidate>
+      <div class="mb-2"><label class="form-label small mb-1" for="nTitle">Title</label><input class="form-control" id="nTitle" name="title" required minlength="3" maxlength="150"></div>
+      <div class="mb-2"><label class="form-label small mb-1" for="nBody">Text</label><textarea class="form-control" id="nBody" name="body" rows="4" required maxlength="5000"></textarea></div>
+      <div class="row g-2">
+        <div class="col-6"><label class="form-label small mb-1" for="nType">Type</label><select class="form-select" id="nType" name="ntype"><% types.forEach(function (t) { %><option value="<%= t %>"><%= t %></option><% }); %></select></div>
+        <div class="col-6"><label class="form-label small mb-1" for="nAud">Audience</label>
+          <select class="form-select" id="nAud" name="audience" data-aud-select><option value="all">Everyone</option><option value="role">A role</option><option value="zone">A zone</option><option value="overdue">Students with overdue fees</option><option value="selected">Selected students</option></select></div>
+        <div class="col-12 d-none" data-aud="role"><label class="form-label small mb-1">Role</label><select class="form-select" name="audience_role"><option value="student">Students</option><option value="mentor">Mentors</option><option value="staff">Staff</option></select></div>
+        <div class="col-12 d-none" data-aud="zone"><label class="form-label small mb-1">Zone</label><select class="form-select" name="audience_zone"><% zones.forEach(function (z) { %><option value="<%= z.id %>"><%= z.name %></option><% }); %></select></div>
+        <div class="col-12 d-none" data-aud="selected"><label class="form-label small mb-1">Students (email, phone or member no., one per line)</label><textarea class="form-control" name="audience_users" rows="3"></textarea></div>
+        <div class="col-6"><label class="form-label small mb-1" for="nPub">Publish at <span class="text-body-secondary">(blank = now)</span></label><input type="datetime-local" class="form-control" id="nPub" name="publish_at"></div>
+        <div class="col-6"><label class="form-label small mb-1" for="nExp">Expires at <span class="text-body-secondary">(optional)</span></label><input type="datetime-local" class="form-control" id="nExp" name="expires_at"></div>
+        <div class="col-12"><label class="form-label small mb-1" for="nFile">Attachment (JPG, PNG, PDF, max 2 MB)</label><input type="file" class="form-control" id="nFile" name="attachment" accept=".jpg,.jpeg,.png,.webp,.pdf"></div>
+      </div>
+      <div class="d-flex flex-wrap gap-3 mt-2">
+        <div class="form-check"><input class="form-check-input" type="checkbox" id="nPin" name="pinned"><label class="form-check-label" for="nPin">Pin to top</label></div>
+        <div class="form-check"><input class="form-check-input" type="checkbox" id="nAck" name="ack_required"><label class="form-check-label" for="nAck">Require acknowledgement</label></div>
+      </div>
+      <button class="btn btn-primary mt-3" type="submit"><i class="bi bi-send me-1"></i>Publish / schedule</button>
+    </form>
+  </div></div></div>
+
+  <div class="col-lg-6"><div class="card border-0 shadow-sm"><div class="card-body">
+    <h2 class="h6 mb-3">Holiday and closure calendar</h2>
+    <form method="post" action="/admin/holidays" class="row g-2 needs-validation" novalidate>
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="col-6"><label class="form-label small mb-1" for="hDate">Date</label><input type="date" class="form-control" id="hDate" name="hdate" required></div>
+      <div class="col-6"><label class="form-label small mb-1" for="hType">Type</label><select class="form-select" id="hType" name="htype" data-holiday-type><option value="closed">Closed all day</option><option value="special">Special hours</option></select></div>
+      <div class="col-12"><label class="form-label small mb-1" for="hTitle">Title</label><input class="form-control" id="hTitle" name="title" required maxlength="120" placeholder="e.g. Diwali"></div>
+      <div class="col-6 d-none" data-special><label class="form-label small mb-1">Opens</label><input type="time" class="form-control" name="open_time"></div>
+      <div class="col-6 d-none" data-special><label class="form-label small mb-1">Closes</label><input type="time" class="form-control" name="close_time"></div>
+      <div class="col-12"><div class="alert alert-info py-2 small mb-0"><i class="bi bi-info-circle-fill me-1"></i>Closed days block new bookings and automatically cancel existing ones (students are notified).</div></div>
+      <div class="col-12"><button class="btn btn-danger" type="submit"><i class="bi bi-calendar-x me-1"></i>Add holiday</button></div>
+    </form>
+    <hr>
+    <% if (!holidays.length) { %><div class="text-body-secondary small">No upcoming holidays.</div><% } %>
+    <% holidays.forEach(function (h) { %>
+      <div class="d-flex justify-content-between align-items-center border-bottom py-2">
+        <div><strong><%= fmt.date(h.hdate) %></strong> · <%= h.title %> <%- h.htype === 'closed' ? '<span class="badge text-bg-danger">Closed</span>' : '<span class="badge text-bg-warning">' + h.open_time + '-' + h.close_time + '</span>' %></div>
+        <form method="post" action="/admin/holidays/<%= h.id %>/delete" data-confirm="Remove this holiday?"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-outline-danger btn-sm" type="submit"><i class="bi bi-trash"></i><span class="visually-hidden">Remove</span></button></form>
+      </div>
+    <% }); %>
+  </div></div></div>
+
+  <div class="col-12"><div class="card border-0 shadow-sm"><div class="table-responsive">
+    <table class="table table-hover table-striped align-middle mb-0">
+      <thead class="table-dark"><tr><th>Notice</th><th>Type</th><th>Audience</th><th>Status</th><th>Reach</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+      <% if (!list.length) { %><tr><td colspan="6" class="text-center text-body-secondary py-4">No notices yet.</td></tr><% } %>
+      <% list.forEach(function (n) { const live = n.publish_at <= now && (!n.expires_at || n.expires_at > now); %>
+        <tr>
+          <td><div class="fw-semibold"><%= n.title %> <% if (n.pinned) { %><i class="bi bi-pin-angle-fill text-primary" title="Pinned"></i><% } %></div><div class="small text-body-secondary"><%= fmt.dt(n.publish_at) %> · by <%= n.author || '-' %></div></td>
+          <td><%- fmt.badge(n.ntype) %></td>
+          <td><%= n.audience %><%= n.audience_value ? ' (' + n.audience_value + ')' : '' %></td>
+          <td><% if (n.publish_at > now) { %><span class="badge text-bg-info">Scheduled</span><% } else if (live) { %><span class="badge text-bg-success">Live</span><% } else { %><span class="badge text-bg-secondary">Expired</span><% } %></td>
+          <td><%= n.reads %> read<% if (n.ack_required) { %> · <%= n.acks %> ack<% } %></td>
+          <td class="text-end text-nowrap">
+            <a class="btn btn-outline-primary btn-sm" href="/admin/notices/<%= n.id %>/stats"><i class="bi bi-eye"></i><span class="visually-hidden">Reach</span></a>
+            <form class="d-inline" method="post" action="/admin/notices/<%= n.id %>/delete" data-confirm="Delete this notice?"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-outline-danger btn-sm" type="submit"><i class="bi bi-trash"></i><span class="visually-hidden">Delete</span></button></form>
+          </td>
+        </tr>
+      <% }); %>
+      </tbody>
+    </table></div></div></div>
+</div>
+<%- include('../../partials/footer', { scripts: ['/js/forms.js'] }) %>

@@ -1,0 +1,37 @@
+<%- include('../../partials/header') %>
+<a href="/admin/complaints" class="small text-decoration-none"><i class="bi bi-arrow-left me-1"></i>All complaints</a>
+<div class="row g-3 mt-1">
+  <div class="col-lg-7">
+    <div class="card border-0 shadow-sm"><div class="card-body">
+      <div class="d-flex flex-wrap gap-1 mb-2"><%- fmt.badge(c.status) %><%- fmt.badge(c.priority) %><span class="badge text-bg-light border"><%= categories[c.category] %></span><% if (c.overdue) { %><span class="badge text-bg-danger"><i class="bi bi-alarm-fill me-1"></i>Past SLA</span><% } %></div>
+      <h1 class="h5"><%= c.title %></h1>
+      <div class="small text-body-secondary mb-2">By <strong><%= c.author %></strong> (<%= c.author_email %>)<%= c.anonymous ? ' · anonymous to other students' : '' %> · <%= fmt.dt(c.created_at) %><%= c.seat_label ? ' · ' + c.zone_name + ' seat ' + c.seat_label : '' %> · SLA <%= fmt.dt(c.sla_due) %> · <%= c.votes %> "me too"</div>
+      <div class="pre-wrap"><%= c.description %></div>
+      <% if (c.photo) { %><a href="/uploads/<%= c.photo %>" target="_blank" rel="noopener"><img class="img-fluid rounded border mt-2" style="max-height:260px" src="/uploads/<%= c.photo %>" alt="Complaint photo"></a><% } %>
+      <% if (c.rating) { %><div class="mt-2"><i class="bi bi-star-fill text-warning"></i> Rated <%= c.rating %>/5 <%= c.rating_comment ? '- ' + c.rating_comment : '' %></div><% } %>
+    </div></div>
+    <div class="card border-0 shadow-sm mt-3"><div class="card-body">
+      <h2 class="h6">Timeline</h2>
+      <% c.comments.forEach(function (m) { %><div class="border-bottom py-2 small <%= m.kind === 'internal' ? 'bg-warning-subtle px-2 rounded' : '' %>">
+        <% if (m.kind === 'status') { %><span class="text-body-secondary"><i class="bi bi-arrow-right-circle me-1"></i><%= m.body %> (<%= m.name %>)</span>
+        <% } else { %><strong><%= m.name %></strong> <%- m.kind === 'internal' ? '<span class="badge text-bg-warning">Internal note (hidden from student)</span>' : '' %><div class="pre-wrap"><%= m.body %></div><% } %>
+        <div class="text-body-secondary"><%= fmt.dt(m.created_at) %></div></div><% }); %>
+      <form method="post" action="/admin/complaints/<%= c.id %>/comment" class="mt-2 needs-validation" novalidate><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <textarea class="form-control mb-2" name="body" rows="2" required minlength="2" maxlength="1000" placeholder="Reply to the student or add an internal note" aria-label="Message"></textarea>
+        <div class="d-flex flex-wrap gap-3 align-items-center"><div class="form-check"><input class="form-check-input" type="checkbox" id="int" name="internal"><label class="form-check-label" for="int">Internal note (student cannot see it)</label></div><button class="btn btn-primary btn-sm" type="submit">Save</button></div></form>
+    </div></div>
+  </div>
+  <div class="col-lg-5"><div class="card border-0 shadow-sm"><div class="card-body">
+    <h2 class="h6">Assign</h2>
+    <form method="post" action="/admin/complaints/<%= c.id %>/assign" class="d-flex gap-2 mb-3"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <select class="form-select" name="staff_id" aria-label="Staff member"><% team.forEach(function (t) { %><option value="<%= t.id %>" <%= c.assigned_to === t.id ? 'selected' : '' %>><%= t.name %></option><% }); %></select><button class="btn btn-outline-primary" type="submit">Assign</button></form>
+    <h2 class="h6">Change status</h2>
+    <form method="post" action="/admin/complaints/<%= c.id %>/status" class="row g-2"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="col-12"><select class="form-select" name="status" aria-label="Status"><% statuses.forEach(function (s) { %><option value="<%= s %>" <%= c.status === s ? 'selected' : '' %>><%= s.replace('_', ' ') %></option><% }); %></select></div>
+      <div class="col-12"><input class="form-control" name="note" maxlength="300" placeholder="Note for the student (optional)" aria-label="Note"></div>
+      <div class="col-12"><button class="btn btn-success" type="submit">Update status</button></div></form>
+    <p class="small text-body-secondary mt-2 mb-0">Currently assigned: <strong><%= c.assignee || 'nobody' %></strong></p>
+    <% if (user.role === 'admin') { %><hr><form method="post" action="/admin/complaints/<%= c.id %>/delete" data-confirm="Remove this complaint from the lists?"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-outline-danger btn-sm" type="submit"><i class="bi bi-trash me-1"></i>Remove</button></form><% } %>
+  </div></div></div>
+</div>
+<%- include('../../partials/footer') %>
