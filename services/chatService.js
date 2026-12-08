@@ -17,7 +17,7 @@ function rateCheck(userId, limit) {
 }
 
 async function activeBan(userId) {
-  const [b] = await db.query('SELECT * FROM chat_bans WHERE user_id = ? AND until > ? ORDER BY until DESC LIMIT 1', [userId, D.nowStr()]);
+  const [b] = await db.query('SELECT * FROM chat_bans WHERE user_id = ? AND until_at > ? ORDER BY until_at DESC LIMIT 1', [userId, D.nowStr()]);
   return b || null;
 }
 
@@ -76,7 +76,7 @@ async function send(user, roomId, body, image = null, replyTo = null) {
   if (!u || u.status !== 'active') throw new AppError('Your account cannot chat right now.', 403);
   if (u.role === 'student' && !u.chat_rules_at) throw new AppError('Please accept the chat rules first.', 403);
   const ban = await activeBan(u.id);
-  if (ban) throw new AppError(`You are muted in chat until ${D.dispDateTime(ban.until)}.`, 403);
+  if (ban) throw new AppError(`You are muted in chat until ${D.dispDateTime(ban.until_at)}.`, 403);
   const room = await assertAccess(u, roomId);
   const text = String(body || '').trim();
   if (!text && !image) throw new AppError('Type a message first.');
@@ -128,14 +128,14 @@ async function ban(actor, userId, hours, reason, ip) {
   if (!t) throw new AppError('User not found.', 404);
   if (t.id === actor.id || t.role === 'admin') throw new AppError('You cannot mute this person.', 403);
   const until = D.fmtDateTime(D.addMinutes(new Date(), h * 60));
-  await db.query('INSERT INTO chat_bans (user_id, until, reason, created_by, created_at) VALUES (?,?,?,?,?)', [t.id, until, String(reason || 'Breaking the chat rules').slice(0, 255), actor.id, D.nowStr()]);
+  await db.query('INSERT INTO chat_bans (user_id, until_at, reason, created_by, created_at) VALUES (?,?,?,?,?)', [t.id, until, String(reason || 'Breaking the chat rules').slice(0, 255), actor.id, D.nowStr()]);
   await audit.log({ userId: actor.id, action: 'chat_ban', entity: 'user', entityId: t.id, details: `${h}h: ${reason || ''}`, ip });
   return { userId: t.id, until };
 }
 
 async function liftBan(actor, id, ip) {
   if (!isMod(actor)) throw new AppError('Only mentors and admins can do this.', 403);
-  await db.query('UPDATE chat_bans SET until = ? WHERE id = ?', [D.nowStr(), id]);
+  await db.query('UPDATE chat_bans SET until_at = ? WHERE id = ?', [D.nowStr(), id]);
   await audit.log({ userId: actor.id, action: 'chat_ban_lifted', entity: 'chat_ban', entityId: id, ip });
 }
 
@@ -144,7 +144,7 @@ async function moderationQueue() {
     `SELECT cr.*, m.body, m.image, m.deleted, m.user_id AS author_id, au.name AS author, ru.name AS reporter, r.name AS room
        FROM chat_reports cr JOIN chat_messages m ON m.id = cr.message_id JOIN users au ON au.id = m.user_id JOIN users ru ON ru.id = cr.reporter_id JOIN chat_rooms r ON r.id = m.room_id
       WHERE cr.status = 'open' ORDER BY cr.id`);
-  const bans = await db.query('SELECT b.*, u.name FROM chat_bans b JOIN users u ON u.id = b.user_id WHERE b.until > ? ORDER BY b.until', [D.nowStr()]);
+  const bans = await db.query('SELECT b.*, u.name FROM chat_bans b JOIN users u ON u.id = b.user_id WHERE b.until_at > ? ORDER BY b.until_at', [D.nowStr()]);
   const rooms = await db.query("SELECT * FROM chat_rooms WHERE kind = 'room' ORDER BY name");
   return { reports, bans, rooms };
 }

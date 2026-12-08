@@ -366,11 +366,11 @@ CREATE TABLE IF NOT EXISTS chat_reports (
 CREATE TABLE IF NOT EXISTS chat_bans (
   id INT AUTO_INCREMENT PRIMARY KEY,
   user_id INT NOT NULL,
-  until DATETIME NOT NULL,
+  until_at DATETIME NOT NULL,
   reason VARCHAR(255) NOT NULL,
   created_by INT NULL,
   created_at DATETIME NOT NULL,
-  KEY idx_cban_user (user_id, until)
+  KEY idx_cban_user (user_id, until_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS chat_blocks (

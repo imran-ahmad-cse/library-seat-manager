@@ -1,6 +1,6 @@
 <%- include('../partials/header') %>
 <script type="application/json" id="chat-config"><%- JSON.stringify(config).replace(/</g, '\\u003c') %></script>
-<% if (ban) { %><div class="alert alert-danger"><i class="bi bi-slash-circle-fill me-1"></i>You are muted until <strong><%= fmt.dt(ban.until) %></strong>. You can read messages but not send.</div><% } %>
+<% if (ban) { %><div class="alert alert-danger"><i class="bi bi-slash-circle-fill me-1"></i>You are muted until <strong><%= fmt.dt(ban.until_at) %></strong>. You can read messages but not send.</div><% } %>
 <% if (!config.rulesAccepted) { %>
   <div class="row justify-content-center"><div class="col-12 col-lg-7"><div class="card border-0 shadow"><div class="card-body p-4">
     <h1 class="h4"><i class="bi bi-shield-check text-primary me-2"></i>Chat rules</h1>

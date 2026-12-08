@@ -25,7 +25,7 @@ student.get('/chat', requireLogin, wrap(async (req, res) => {
   const ban = await chat.activeBan(me.id);
   const wanted = parseInt(req.query.room, 10) || 0;
   const active = rooms.find((r) => r.id === wanted) || null;
-  const config = { me: { id: me.id, name: me.name, role: me.role }, rooms, active: active ? active.id : null, rulesAccepted: !!u.chat_rules_at || me.role !== 'student', muted: ban ? ban.until : null, canModerate: chat.isMod(me) };
+  const config = { me: { id: me.id, name: me.name, role: me.role }, rooms, active: active ? active.id : null, rulesAccepted: !!u.chat_rules_at || me.role !== 'student', muted: ban ? ban.until_at : null, canModerate: chat.isMod(me) };
   res.render('chat/index', { title: 'Chat', config, rooms, ban });
 }));
 

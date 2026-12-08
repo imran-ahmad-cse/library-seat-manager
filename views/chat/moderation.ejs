@@ -21,7 +21,7 @@
   <div class="col-lg-5">
     <div class="card border-0 shadow-sm mb-3"><div class="card-body"><h2 class="h6">Muted people</h2>
       <% if (!bans.length) { %><div class="small text-body-secondary">Nobody is muted.</div><% } %>
-      <% bans.forEach(function (b) { %><div class="d-flex justify-content-between align-items-center border-bottom py-1 small"><span><strong><%= b.name %></strong> until <%= fmt.dt(b.until) %><div class="text-body-secondary"><%= b.reason %></div></span>
+      <% bans.forEach(function (b) { %><div class="d-flex justify-content-between align-items-center border-bottom py-1 small"><span><strong><%= b.name %></strong> until <%= fmt.dt(b.until_at) %><div class="text-body-secondary"><%= b.reason %></div></span>
         <form method="post" action="/chat/moderation/bans/<%= b.id %>/lift"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-outline-success btn-sm" type="submit">Unmute</button></form></div><% }); %>
     </div></div>
     <% if (user.role === 'admin') { %>

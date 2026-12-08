@@ -47,7 +47,7 @@ api.get('/', wrap(async (req, res) => ok(res, 'OK', await svc.board(req.session.
 /* ---------------- staff / admin ---------------- */
 admin.get('/notices', requireLogin, staff, wrap(async (req, res) => {
   const list = await db.query(
-    `SELECT n.*, u.name AS author, (SELECT COUNT(*) FROM notice_reads r WHERE r.notice_id = n.id) AS reads,
+    `SELECT n.*, u.name AS author, (SELECT COUNT(*) FROM notice_reads r WHERE r.notice_id = n.id) AS read_count,
             (SELECT COUNT(*) FROM notice_reads r WHERE r.notice_id = n.id AND r.acked_at IS NOT NULL) AS acks
        FROM notices n LEFT JOIN users u ON u.id = n.created_by WHERE n.is_deleted = 0 ORDER BY n.pinned DESC, n.publish_at DESC LIMIT 100`);
   const [zones, holidays] = await Promise.all([seatService.listZones(), db.query('SELECT * FROM holidays WHERE hdate >= ? ORDER BY hdate', [D.todayStr()])]);

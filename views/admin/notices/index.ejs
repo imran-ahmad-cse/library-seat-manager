@@ -58,7 +58,7 @@
           <td><%- fmt.badge(n.ntype) %></td>
           <td><%= n.audience %><%= n.audience_value ? ' (' + n.audience_value + ')' : '' %></td>
           <td><% if (n.publish_at > now) { %><span class="badge text-bg-info">Scheduled</span><% } else if (live) { %><span class="badge text-bg-success">Live</span><% } else { %><span class="badge text-bg-secondary">Expired</span><% } %></td>
-          <td><%= n.reads %> read<% if (n.ack_required) { %> · <%= n.acks %> ack<% } %></td>
+          <td><%= n.read_count %> read<% if (n.ack_required) { %> · <%= n.acks %> ack<% } %></td>
           <td class="text-end text-nowrap">
             <a class="btn btn-outline-primary btn-sm" href="/admin/notices/<%= n.id %>/stats"><i class="bi bi-eye"></i><span class="visually-hidden">Reach</span></a>
             <form class="d-inline" method="post" action="/admin/notices/<%= n.id %>/delete" data-confirm="Delete this notice?"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-outline-danger btn-sm" type="submit"><i class="bi bi-trash"></i><span class="visually-hidden">Delete</span></button></form>
